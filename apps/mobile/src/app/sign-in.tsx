@@ -1,4 +1,4 @@
-import { emailSchema, passwordSchema } from '@olw/core';
+import { emailSchema, PASSWORD_RULE, passwordSchema } from '@olw/core';
 import * as Apple from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useState } from 'react';
@@ -108,7 +108,7 @@ export default function SignIn() {
         {step !== 'confirm' && step !== 'reset' && <Field label="Email" value={form.email} onChangeText={set('email')} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" />}
         {(step === 'confirm' || step === 'reset') && <Field label="Code" value={form.code} onChangeText={set('code')} error={errors.code} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" />}
         {step !== 'confirm' && step !== 'forgot' && (
-          <Field label={step === 'reset' ? 'New password' : 'Password'} value={form.password} onChangeText={set('password')} error={errors.password} hint={step === 'sign-in' ? undefined : 'At least 10 characters'}
+          <Field label={step === 'reset' ? 'New password' : 'Password'} value={form.password} onChangeText={set('password')} error={errors.password} hint={step === 'sign-in' ? undefined : PASSWORD_RULE}
             secureTextEntry autoCapitalize="none" autoComplete={step === 'sign-in' ? 'current-password' : 'new-password'} textContentType={step === 'sign-in' ? 'password' : 'newPassword'} onSubmitEditing={submit} />
         )}
         <Problem error={problem} />

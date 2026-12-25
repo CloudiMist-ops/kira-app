@@ -50,6 +50,9 @@ describe('love', () => {
 describe('theme and forms', () => {
   it.each(['#FFB7C5', '#E85D75', '#000000', '#FFFFFF', '#808080', '#E9DDF5'])('text on %s is readable', (bg) => expect(c.contrast(bg, c.readableOn(bg))).toBeGreaterThanOrEqual(4.5));
   it.each([['#FFB7C5', '#FFFFFF'], ['#E85D75', '#FFFFFF'], ['#7A2E3E', '#2A1B1F']])('%s becomes readable as text on %s', (a, b) => expect(c.contrast(c.readableText(a, b), b)).toBeGreaterThanOrEqual(4.5));
+  it.each([['Short-1', 'Use at least 10 characters'], ['LONG-ENOUGH-1', 'Add a lower case letter'], ['long-enough-1', 'Add an upper case letter'], ['Long-enough-x', 'Add a number'], ['LongEnough123', 'Add a symbol like ! or #']])(
+    'refuses the password %s like Supabase does', (password, message) => expect(c.passwordSchema.safeParse(password).error?.issues[0]?.message).toBe(message));
+  it.each([...`!@#$%^&*()_+-=[]{};'\\:"|<>?,./\`~`])('accepts %s as the symbol', (s) => expect(c.passwordSchema.safeParse(`LongEnough1${s}`).success).toBe(true));
   it('requires a category for an expense only', () => {
     const base = { amount: '5', occurredOn: '2026-12-25', merchant: '', note: '', categoryId: null, paymentMethodId: null, shared: false };
     expect(c.transactionForm.safeParse({ ...base, type: 'expense' }).success).toBe(false);

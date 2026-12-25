@@ -17,7 +17,7 @@ npx supabase link --project-ref RUJUKAN_PROJEK
 npx supabase db push
 ```
 3. Semak Table Editor: tiada amaran "RLS disabled".
-4. Authentication → Email: **hidupkan Confirm email** (jemputan pasangan melalui email bergantung padanya), kata laluan minimum 10. Dalam Email Templates → **Confirm signup**, letak kod `{{ .Token }}` dalam isi email kerana app minta kod itu. Selepas kamu berdua mendaftar, matikan **Allow new users to sign up**.
+4. Authentication → Email: **hidupkan Confirm email** (jemputan pasangan melalui email bergantung padanya), kata laluan minimum 10 dengan huruf kecil, huruf besar, nombor dan simbol (peraturan yang sama ada dalam `packages/core/src/validation.ts`). Dalam Email Templates → **Confirm signup**, letak kod `{{ .Token }}` dalam isi email kerana app minta kod itu. Selepas kamu berdua mendaftar, matikan **Allow new users to sign up**.
 
 ## 3. Cloudflare Pages (alamat web)
 1. Workers & Pages → Create → Pages → **Direct Upload**, beri nama (contoh `our-little-world`). Alamatnya `https://NAMA.pages.dev`.

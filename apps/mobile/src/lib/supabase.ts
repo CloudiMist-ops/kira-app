@@ -28,6 +28,7 @@ export function friendlyError(error: unknown): string {
   if (e?.code === 'over_email_send_rate_limit') return 'Too many emails were sent. Try again in an hour.';
   if (e?.code === 'signup_disabled') return 'New accounts are closed for this app.';
   if (e?.code === 'user_already_exists') return 'This email already has an account. Sign in instead.';
+  if (e?.code === 'weak_password') return 'That password is not strong enough. Use a longer one with upper and lower case letters, a number and a symbol.';
   // 22023 is raised by our own database functions, with a message written for people.
   if (e?.code === '22023' || e?.name === 'AuthApiError') return message;
   return 'Something went wrong. Nothing was lost, please try again.';
