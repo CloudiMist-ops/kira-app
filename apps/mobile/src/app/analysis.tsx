@@ -5,17 +5,19 @@ import { MonthPicker } from '@/components/money';
 import { Card, Empty, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { useAnalysis, useMonthlySpending } from '@/data/planner';
 import { useCategoryNames } from '@/data/queries';
+import { useNameOf, useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 
 export default function Analysis() {
   const { colors } = useTheme();
+  const t = useT(); const nameOf = useNameOf();
   const thisMonth = monthOf(dateStr(new Date()));
   const [month, setMonth] = useState(thisMonth);
   const analysis = useAnalysis(month); const trend = useMonthlySpending(month, 6); const categories = useCategoryNames();
   const a = analysis.data;
-  const label = (id: string | null) => { const c = categories.data?.find((x) => x.id === id); return c ? `${c.emoji}  ${c.name}` : 'Other category'; };
-  const row = (name: string, value: string, detail?: string) => <View key={name} style={{ flexDirection: 'row', gap: space.md }}><View style={{ flex: 1 }}><Txt numberOfLines={1}>{name}</Txt>{detail && <Txt kind="small">{detail}</Txt>}</View><Txt kind="strong">{value}</Txt></View>;
+  const label = (id: string | null) => { const c = categories.data?.find((x) => x.id === id); return c ? `${c.emoji}  ${nameOf(c.name)}` : t('Other category'); };
+  const row = (name: string, value: string, detail?: string) => <View key={name} style={{ flexDirection: 'row', gap: space.md }}><View style={{ flex: 1 }}><Txt raw numberOfLines={1}>{name}</Txt>{detail && <Txt kind="small">{detail}</Txt>}</View><Txt kind="strong">{value}</Txt></View>;
   const change = a && a.before ? Math.round(((a.spent - a.before) * 100) / a.before) : null;
   const bars = [...(trend.data ?? [])].reverse(); const top = Math.max(1, ...bars.map((b) => b.sen));
   const period = month === thisMonth ? 'the same days last month' : 'the month before';
@@ -33,7 +35,7 @@ export default function Analysis() {
             <Card style={{ gap: space.md }}>
               <Txt kind="heading">By month</Txt>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
-                {bars.map((b) => <View key={b.month} accessible accessibilityLabel={`${monthLabel(b.month)}, ${formatMYR(b.sen)}`} style={{ flex: 1, alignItems: 'center', gap: 4 }}><Txt kind="small" maxFontSizeMultiplier={1} style={{ fontSize: 12 }}>{Math.round(b.sen / 100)}</Txt><View style={{ width: '70%', height: Math.max(3, (b.sen / top) * 110), borderRadius: 8, backgroundColor: b.month === month ? colors.accent : colors.primary }} /><Txt kind="small">{monthLabel(b.month).slice(0, 3)}</Txt></View>)}
+                {bars.map((b) => <View key={b.month} accessible accessibilityLabel={`${t(monthLabel(b.month))}, ${formatMYR(b.sen)}`} style={{ flex: 1, alignItems: 'center', gap: 4 }}><Txt kind="small" maxFontSizeMultiplier={1} style={{ fontSize: 12 }}>{Math.round(b.sen / 100)}</Txt><View style={{ width: '70%', height: Math.max(3, (b.sen / top) * 110), borderRadius: 8, backgroundColor: b.month === month ? colors.accent : colors.primary }} /><Txt kind="small">{monthLabel(b.month).slice(0, 3)}</Txt></View>)}
               </View>
               <Txt kind="small">In ringgit</Txt>
             </Card>
@@ -43,7 +45,7 @@ export default function Analysis() {
             {a.categories.map((c) => row(label(c.id), formatMYR(c.sen), !a.before ? undefined : c.sen === c.before ? 'No change' : `${formatMYR(Math.abs(c.sen - c.before))} ${c.sen > c.before ? 'more' : 'less'} than ${period}`))}
           </Card>
           {a.merchants.length > 0 && <Card style={{ gap: space.md }}><Txt kind="heading">Top shops</Txt>{a.merchants.map((m) => row(m.name, formatMYR(m.sen)))}</Card>}
-          {a.payments.length > 0 && <Card style={{ gap: space.md }}><Txt kind="heading">Paid with</Txt>{a.payments.map((m) => row(m.name, formatMYR(m.sen)))}</Card>}
+          {a.payments.length > 0 && <Card style={{ gap: space.md }}><Txt kind="heading">Paid with</Txt>{a.payments.map((m) => row(nameOf(m.name), formatMYR(m.sen)))}</Card>}
         </>
       )}
     </Screen>

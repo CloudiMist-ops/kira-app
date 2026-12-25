@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { KINDS, type CardKind, type MoneyCard } from '@/data/cards';
 import { usePicture } from '@/lib/pictures';
+import { useNameOf, useT } from '@/lib/i18n';
 import { font, radius, space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 import { Bear } from './art';
@@ -29,6 +30,7 @@ function Berries() {
 }
 
 export function CardFace({ id, name, kind, color, balance, moneyIn, moneyOut, hidden, picture }: { id: string; name: string; kind: CardKind; color: string; balance: Sen; moneyIn: Sen; moneyOut: Sen; hidden: boolean; picture?: string | null }) {
+  const nameOf = useNameOf(); const label = nameOf(name);
   const stored = usePicture(id);
   const uri = picture === undefined ? stored : picture;
   const white = '#FFFFFF';
@@ -39,8 +41,8 @@ export function CardFace({ id, name, kind, color, balance, moneyIn, moneyOut, hi
         ? <><Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /><View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000066' }]} /></>
         : <><Berries /><View style={{ position: 'absolute', right: 8, top: 8 }}><Bear size={84} /></View></>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <View style={styles.badge}><Text maxFontSizeMultiplier={1} style={{ fontFamily: font.display, color, fontSize: 15 }}>{name.slice(0, 3).toUpperCase()}</Text></View>
-        <View style={{ flex: 1 }}><Txt kind="heading" color={white} numberOfLines={1} style={styles.shadow}>{name}</Txt><Txt kind="small" color={white} style={styles.shadow}>{KINDS[kind] ?? 'Card'}</Txt></View>
+        <View style={styles.badge}><Text maxFontSizeMultiplier={1} style={{ fontFamily: font.display, color, fontSize: 15 }}>{label.slice(0, 3).toUpperCase()}</Text></View>
+        <View style={{ flex: 1 }}><Txt raw kind="heading" color={white} numberOfLines={1} style={styles.shadow}>{label}</Txt><Txt kind="small" color={white} style={styles.shadow}>{KINDS[kind] ?? 'Card'}</Txt></View>
       </View>
       <View><Txt kind="small" color={white} style={styles.shadow}>Balance</Txt><Txt kind="hero" color={white} numberOfLines={1} adjustsFontSizeToFit style={styles.shadow}>{money(balance, hidden)}</Txt></View>
       <View style={{ flexDirection: 'row', gap: space.lg }}>{line('In this month', moneyIn)}{line('Out this month', moneyOut)}</View>
@@ -50,6 +52,7 @@ export function CardFace({ id, name, kind, color, balance, moneyIn, moneyOut, hi
 
 export function CardCarousel({ cards, hidden }: { cards: MoneyCard[]; hidden: boolean }) {
   const { colors } = useTheme();
+  const t = useT(); const nameOf = useNameOf();
   const screen = useWindowDimensions().width;
   const width = Math.min(screen, 620) - space.lg * 2 - 28;
   const [index, setIndex] = useState(0);
@@ -59,11 +62,11 @@ export function CardCarousel({ cards, hidden }: { cards: MoneyCard[]; hidden: bo
       <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={width + space.md} decelerationRate="fast" contentContainerStyle={{ gap: space.md }} scrollEventThrottle={32}
         onScroll={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (width + space.md)))}>
         {cards.map((c) => (
-          <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={`Card ${c.name}, balance ${money(c.balance, hidden)}. Change it`} onPress={() => router.push({ pathname: '/card', params: { id: c.id } })} style={{ width }}>
+          <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={t('Card {}, balance {}. Change it', nameOf(c.name), money(c.balance, hidden))} onPress={() => router.push({ pathname: '/card', params: { id: c.id } })} style={{ width }}>
             <CardFace {...c} moneyIn={c.in} moneyOut={c.out} hidden={hidden} />
           </Pressable>
         ))}
-        <Pressable accessibilityRole="button" accessibilityLabel="Add card" onPress={add} style={[styles.face, styles.add, { width, borderColor: colors.accent, backgroundColor: colors.card }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Add card')} onPress={add} style={[styles.face, styles.add, { width, borderColor: colors.accent, backgroundColor: colors.card }]}>
           <Text style={{ fontSize: 40, color: colors.accentText }} maxFontSizeMultiplier={1}>＋</Text>
           <Txt kind="heading">Add card</Txt>
           <Txt kind="small" style={{ textAlign: 'center' }}>CIMB, Bank Rakyat, TnG eWallet, or your own</Txt>

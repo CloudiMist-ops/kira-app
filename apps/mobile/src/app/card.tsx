@@ -6,18 +6,20 @@ import { CardFace } from '@/components/cards';
 import { Button, Card, Chip, Chips, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { CARD_COLORS, KINDS, PRESET_CARDS, useCardActions, useDashboard, type CardKind, type MoneyCard } from '@/data/cards';
 import { pickPicture, usePicture, useSetPicture } from '@/lib/pictures';
+import { useNameOf, useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export default function CardScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const board = useDashboard(payCycle(dateStr(new Date()), 1));
   const existing = board.data?.cards.find((c) => c.id === id);
   return (
     <Screen top={false}>
-      <Stack.Screen options={{ title: id ? 'Edit card' : 'Add card' }} />
+      <Stack.Screen options={{ title: t(id ? 'Edit card' : 'Add card') }} />
       {id && !existing ? (board.isPending ? <Loading /> : <Problem error={board.error ?? 'This card is no longer here.'} />) : <Editor existing={existing} />}
     </Screen>
   );
@@ -25,7 +27,8 @@ export default function CardScreen() {
 
 function Editor({ existing }: { existing?: MoneyCard }) {
   const { colors } = useTheme();
-  const [name, setName] = useState(existing?.name ?? '');
+  const t = useT(); const nameOf = useNameOf();
+  const [name, setName] = useState(nameOf(existing?.name ?? ''));
   const [kind, setKind] = useState<CardKind>(existing && existing.kind in KINDS ? existing.kind : 'online_banking');
   const [color, setColor] = useState(existing?.color ?? CARD_COLORS[0]!);
   const [balance, setBalance] = useState(existing ? toDb(existing.balance) : '');
@@ -42,19 +45,21 @@ function Editor({ existing }: { existing?: MoneyCard }) {
   async function submit() {
     setTried(true);
     if (!name.trim() || sen === null) return;
+    // A default name such as Cash is shown in the person's language but saved the way it was.
+    const typed = name.trim(); const stored = [existing?.name, ...PRESET_CARDS.map((p) => p.name)].find((n) => n && nameOf(n) === typed) ?? typed;
     try {
-      const id = await save.mutateAsync({ id: existing?.id ?? null, name: name.trim(), kind, color, balance: sen });
+      const id = await save.mutateAsync({ id: existing?.id ?? null, name: stored, kind, color, balance: sen });
       if (picked !== undefined) await setPicture(id, picked);
       close();
     } catch (e) { if (picked !== undefined && !save.isError) setPictureError('The card is saved but the picture could not be.'); void e; }
   }
   return (
     <View style={{ gap: space.lg }}>
-      <CardFace id={existing?.id ?? 'new'} name={name || 'Card name'} kind={kind} color={color} balance={sen ?? 0} moneyIn={existing?.in ?? 0} moneyOut={existing?.out ?? 0} hidden={false} picture={picture} />
+      <CardFace id={existing?.id ?? 'new'} name={name || t('Card name')} kind={kind} color={color} balance={sen ?? 0} moneyIn={existing?.in ?? 0} moneyOut={existing?.out ?? 0} hidden={false} picture={picture} />
       {!existing && (
         <View style={{ gap: space.sm }}>
           <Txt kind="strong">Quick choice</Txt>
-          <Chips label="Quick choice">{PRESET_CARDS.map((p) => <Chip key={p.name} label={p.name} selected={name === p.name} onPress={() => { setName(p.name); setKind(p.kind); setColor(p.color); }} />)}</Chips>
+          <Chips label="Quick choice">{PRESET_CARDS.map((p) => <Chip raw key={p.name} label={nameOf(p.name)} selected={name === nameOf(p.name)} onPress={() => { setName(nameOf(p.name)); setKind(p.kind); setColor(p.color); }} />)}</Chips>
         </View>
       )}
       <Field label="Card name" value={name} onChangeText={setName} maxLength={40} placeholder="Any bank or e-wallet" error={tried && !name.trim() ? 'Give the card a name' : undefined} />
@@ -66,7 +71,7 @@ function Editor({ existing }: { existing?: MoneyCard }) {
         <Button look="soft" label={picture ? 'Change picture' : 'Choose picture'} onPress={() => void pickPicture([16, 10]).then((uri) => { if (uri) setPicked(uri); }, () => setPictureError('The picture could not be opened.'))} />
         {picture && <Button look="plain" label="Remove picture" onPress={() => setPicked(null)} />}
         <Txt kind="strong">Card colour</Txt>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Card colour" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('Card colour')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
           {CARD_COLORS.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityLabel={c} accessibilityState={{ checked: color === c }} onPress={() => setColor(c)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c, borderWidth: color === c ? 4 : 1, borderColor: color === c ? colors.ink : colors.line }} />)}
         </View>
       </Card>

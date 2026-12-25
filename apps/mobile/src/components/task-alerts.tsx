@@ -35,7 +35,7 @@ export function TaskAlerts() {
   return (
     <View style={{ position: 'absolute', top: top + space.md, left: space.lg, right: space.lg, alignItems: 'center' }}>
       <Card style={{ width: '100%', maxWidth: 560, gap: space.sm }}>
-        {showing.map((t) => <Txt key={t.id} kind="strong">🔔 {t.data.time} · {t.title}</Txt>)}
+        {showing.map((t) => <Txt raw key={t.id} kind="strong">🔔 {t.data.time} · {t.title}</Txt>)}
         <Button look="soft" label="OK" onPress={() => setShowing([])} />
       </Card>
     </View>

@@ -33,6 +33,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }).catch(() => {}); // a damaged setting must never stop the app; the default theme is used
   }, []);
 
+  // Tells the browser which language is on screen, so it does not translate parts of the page by itself.
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = settings.lang; }, [settings.lang]);
+
   const value = useMemo<Theme>(() => ({
     settings,
     wallpaper,

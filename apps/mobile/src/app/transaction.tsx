@@ -6,7 +6,7 @@ import { Pressable, Switch, Text, View } from 'react-native';
 import { ReceiptFile } from '@/components/receipt-file';
 import { Button, Card, Chip, Chips, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { useCategories, useDeleteTransaction, usePaymentMethods, usePeople, useSaveTransaction, useTransaction, type TransactionDraft } from '@/data/queries';
-import { useT } from '@/lib/i18n';
+import { useNameOf, useT } from '@/lib/i18n';
 import { uploadReceipt } from '@/lib/drive';
 import { getScan } from '@/lib/scan';
 import { font, radius, space } from '@/theme/palettes';
@@ -24,7 +24,7 @@ export default function TransactionScreen() {
   return (
     <Screen top={false}>
       <Stack.Screen options={{ title: t(title) }} />
-      {scan && <Card style={{ gap: space.sm }}><Txt kind="strong">Not saved yet</Txt><Txt kind="small">Compare this with the receipt, fix what is wrong, then save.</Txt>{scan.warnings.map((w) => <Txt key={w}>⚠️ {w}</Txt>)}</Card>}
+      {scan && <Card style={{ gap: space.sm }}><Txt kind="strong">Not saved yet</Txt><Txt kind="small">Compare this with the receipt, fix what is wrong, then save.</Txt>{scan.warnings.map((w) => <Txt raw key={w}>⚠️ {t(w)}</Txt>)}</Card>}
       {id && existing.data && <ReceiptFile transactionId={id} />}
       {id && existing.isPending ? <Loading /> : id && !existing.data ? <Problem error={existing.error} retry={() => void existing.refetch()} /> : <Editor id={id} initial={existing.data ?? scan?.draft ?? blank} />}
     </Screen>
@@ -33,6 +33,7 @@ export default function TransactionScreen() {
 
 function Editor({ id, initial }: { id?: string; initial: TransactionDraft }) {
   const { colors } = useTheme();
+  const t = useT(); const nameOf = useNameOf();
   const [newId] = useState(() => Crypto.randomUUID());
   const [form, setForm] = useState(initial.form);
   const [items, setItems] = useState<ItemInput[]>(initial.items);
@@ -70,14 +71,14 @@ function Editor({ id, initial }: { id?: string; initial: TransactionDraft }) {
         <View style={{ gap: space.sm }}>
           <Txt kind="strong">Category</Txt>
           {categories.isPending && <Loading />}<Problem error={categories.error} retry={() => void categories.refetch()} />
-          <View accessibilityRole="radiogroup" accessibilityLabel="Category" style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('Category')} style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm }}>
             {categories.data?.map((c) => {
               const on = form.categoryId === c.id;
               return (
-                <Pressable key={c.id} accessibilityRole="radio" accessibilityLabel={`${c.emoji} ${c.name}`} accessibilityState={{ checked: on }} onPress={() => set('categoryId', c.id)} style={{ width: '25%', paddingHorizontal: 3 }}>
+                <Pressable key={c.id} accessibilityRole="radio" accessibilityLabel={`${c.emoji} ${nameOf(c.name)}`} accessibilityState={{ checked: on }} onPress={() => set('categoryId', c.id)} style={{ width: '25%', paddingHorizontal: 3 }}>
                   <View style={{ alignItems: 'center', justifyContent: 'center', minHeight: 78, borderRadius: radius.md, borderWidth: 2.5, borderColor: on ? colors.accent : 'transparent', backgroundColor: on ? colors.soft : colors.card, padding: 4 }}>
                     <Text style={{ fontSize: 26 }} maxFontSizeMultiplier={1}>{c.emoji}</Text>
-                    <Txt kind="small" color={colors.ink} numberOfLines={2} style={{ textAlign: 'center', fontSize: 12, lineHeight: 15 }}>{c.name}</Txt>
+                    <Txt raw kind="small" color={colors.ink} numberOfLines={2} style={{ textAlign: 'center', fontSize: 12, lineHeight: 15 }}>{nameOf(c.name)}</Txt>
                   </View>
                 </Pressable>
               );
@@ -96,14 +97,14 @@ function Editor({ id, initial }: { id?: string; initial: TransactionDraft }) {
       </View>
       <View style={{ gap: space.sm }}>
         <Txt kind="strong">{form.type === 'expense' ? 'Paid with' : 'Received by'}</Txt>
-        <Chips label="Payment method">{methods.data?.map((m) => <Chip key={m.id} label={m.name} selected={form.paymentMethodId === m.id} onPress={() => set('paymentMethodId', form.paymentMethodId === m.id ? null : m.id)} />)}</Chips>
+        <Chips label="Payment method">{methods.data?.map((m) => <Chip raw key={m.id} label={nameOf(m.name)} selected={form.paymentMethodId === m.id} onPress={() => set('paymentMethodId', form.paymentMethodId === m.id ? null : m.id)} />)}</Chips>
       </View>
       {form.type === 'expense' && <Items rows={items} error={itemError} onChange={(next) => { setItems(next); setItemError(''); }} />}
       <Field label="Note" value={form.note} onChangeText={(v) => set('note', v)} maxLength={500} multiline />
       {partner && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View style={{ flex: 1 }}><Txt kind="strong">Share with {partner.display_name || 'partner'}</Txt><Txt kind="small">They can see this record but not change it.</Txt></View>
-          <Switch accessibilityLabel="Share this record" value={form.shared} onValueChange={(v) => set('shared', v)} trackColor={{ true: colors.accent }} />
+          <View style={{ flex: 1 }}><Txt raw kind="strong">{t('Share with {}', partner.display_name || t('partner'))}</Txt><Txt kind="small">They can see this record but not change it.</Txt></View>
+          <Switch accessibilityLabel={t('Share this record')} value={form.shared} onValueChange={(v) => set('shared', v)} trackColor={{ true: colors.accent }} />
         </View>
       )}
       <Problem error={save.error ?? remove.error} />

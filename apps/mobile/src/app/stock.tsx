@@ -3,11 +3,13 @@ import { Pressable, Text, View } from 'react-native';
 import { Remove, ShareSwitch } from '@/components/planner';
 import { Button, Card, Empty, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { usePlanner, usePlannerActions, type PlannerItem } from '@/data/life';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 
 export default function Stock() {
   const { colors } = useTheme();
+  const t = useT();
   const list = usePlanner('stock'); const { add, change, remove } = usePlannerActions('stock');
   const [title, setTitle] = useState(''); const [qty, setQty] = useState('1'); const [min, setMin] = useState('1'); const [shared, setShared] = useState(false);
   const rows = list.data ?? [];
@@ -19,9 +21,9 @@ export default function Stock() {
   );
   return (
     <Screen top={false}>
-      {low.length > 0 && <Card tint={colors.soft}><Txt kind="heading">Time to buy</Txt><Txt>{low.map((r) => r.title).join(', ')}</Txt></Card>}
+      {low.length > 0 && <Card tint={colors.soft}><Txt kind="heading">Time to buy</Txt><Txt raw>{low.map((r) => r.title).join(', ')}</Txt></Card>}
       <Card style={{ gap: space.md }}>
-        <Field label="Item name" value={title} onChangeText={setTitle} maxLength={120} placeholder="Beras 5kg" />
+        <Field label="Item name" value={title} onChangeText={setTitle} maxLength={120} placeholder="Rice 5kg" />
         <View style={{ flexDirection: 'row', gap: space.md }}>
           <View style={{ flex: 1 }}><Field label="In the house" value={qty} onChangeText={setQty} keyboardType="number-pad" /></View>
           <View style={{ flex: 1 }}><Field label="Buy when at" value={min} onChangeText={setMin} keyboardType="number-pad" /></View>
@@ -34,11 +36,11 @@ export default function Stock() {
         <Card style={{ gap: space.md }}>
           {rows.map((r) => (
             <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <View style={{ flex: 1 }}><Txt kind="strong">{r.title}</Txt>{r.data.qty <= r.data.min && <Txt kind="small" color={colors.danger}>Running low</Txt>}</View>
-              {round(`Less ${r.title}`, '−', () => step(r, -1))}
+              <View style={{ flex: 1 }}><Txt raw kind="strong">{r.title}</Txt>{r.data.qty <= r.data.min && <Txt kind="small" color={colors.danger}>Running low</Txt>}</View>
+              {round(t('Less {}', r.title), '−', () => step(r, -1))}
               <Txt kind="strong" style={{ minWidth: 30, textAlign: 'center' }}>{r.data.qty}</Txt>
-              {round(`More ${r.title}`, '＋', () => step(r, 1))}
-              {r.mine && <Remove label={`Remove ${r.title}`} onPress={() => remove.mutate(r.id)} />}
+              {round(t('More {}', r.title), '＋', () => step(r, 1))}
+              {r.mine && <Remove name={r.title} onPress={() => remove.mutate(r.id)} />}
             </View>
           ))}
         </Card>

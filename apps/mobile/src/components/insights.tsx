@@ -1,11 +1,13 @@
 import { formatMYR, monthLabel, type Health, type MonthStr, type Sen } from '@olw/core';
 import { View } from 'react-native';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 import { Bar, Card, Txt } from './ui';
 
 export function MonthBars({ points, month, hidden = false }: { points: { month: MonthStr; sen: Sen }[]; month: MonthStr; hidden?: boolean }) {
   const { colors } = useTheme();
+  const t = useT();
   const sorted = [...points].sort((a, b) => a.month.localeCompare(b.month));
   const top = Math.max(1, ...sorted.map((p) => p.sen));
   if (!sorted.length) return null;
@@ -13,7 +15,7 @@ export function MonthBars({ points, month, hidden = false }: { points: { month: 
     <Card style={{ gap: space.sm }}>
       <Txt kind="heading">Spending, last months</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, height: 140 }}>
-        {sorted.map((p) => <View key={p.month} style={{ flex: 1, alignItems: 'center', gap: 4 }}><View accessibilityLabel={`${monthLabel(p.month)} ${hidden ? 'hidden' : formatMYR(p.sen)}`} style={{ width: '70%', height: Math.max(4, (p.sen / top) * 110), borderRadius: 8, backgroundColor: p.month === month ? colors.accent : colors.primary }} /><Txt kind="small">{monthLabel(p.month).slice(0, 3)}</Txt></View>)}
+        {sorted.map((p) => <View key={p.month} style={{ flex: 1, alignItems: 'center', gap: 4 }}><View accessibilityLabel={`${t(monthLabel(p.month))} ${hidden ? t('hidden') : formatMYR(p.sen)}`} style={{ width: '70%', height: Math.max(4, (p.sen / top) * 110), borderRadius: 8, backgroundColor: p.month === month ? colors.accent : colors.primary }} /><Txt kind="small">{monthLabel(p.month).slice(0, 3)}</Txt></View>)}
       </View>
     </Card>
   );

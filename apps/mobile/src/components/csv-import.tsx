@@ -6,6 +6,7 @@ import { useCategories, usePaymentMethods } from '@/data/queries';
 import { sha256 } from '@/lib/hash';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from '@/lib/session';
+import { sameName } from '@/lib/translate';
 import { space } from '@/theme/palettes';
 import { Button, Card, Problem, Txt } from './ui';
 
@@ -33,7 +34,7 @@ export function CsvImport() {
       if (readError) throw readError;
       const known = new Set((have ?? []).map((r) => r.id as string));
       const seen = new Map<string, number>(); let added = 0;
-      const named = <T extends { name: string }>(list: T[] | undefined, name: string) => list?.find((x) => x.name.toLowerCase() === name.toLowerCase());
+      const named = <T extends { name: string }>(list: T[] | undefined, name: string) => list?.find((x) => sameName(x.name, name));
       for (const r of found!.records) {
         const key = JSON.stringify([user, r]); const nth = (seen.get(key) ?? 0) + 1; seen.set(key, nth);
         const id = await rowId(`${key}#${nth}`);

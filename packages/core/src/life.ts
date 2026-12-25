@@ -25,8 +25,8 @@ export function healthScore(v: { income: Sen; expense: Sen; budget: Sen | null; 
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export interface ReportRow { date: DateStr; type: 'expense' | 'income'; sen: Sen; category: string; shop: string; note: string }
-/** Monthly summary as a printable page. Every piece of text typed by a person is escaped. */
-export function reportHtml(title: string, rows: ReportRow[]): string {
+/** Monthly summary as a printable page. `t` translates the headings. Every piece of text typed by a person is escaped. */
+export function reportHtml(title: string, rows: ReportRow[], t: (text: string) => string = (text) => text): string {
   const total = (t: ReportRow['type']) => rows.filter((r) => r.type === t).reduce((a, r) => a + r.sen, 0);
   const grouped = (t: ReportRow['type'], key: (r: ReportRow) => string) => {
     const m = new Map<string, Sen>();
@@ -34,10 +34,10 @@ export function reportHtml(title: string, rows: ReportRow[]): string {
     return [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${formatMYR(v)}</td></tr>`).join('') || '<tr><td>-</td><td class="n">-</td></tr>';
   };
   return `<!doctype html><html><head><meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif;color:#3a2228;margin:32px}h1{color:#c2255c}table{width:100%;border-collapse:collapse;margin-bottom:20px}td,th{border-bottom:1px solid #f1d5dc;padding:6px;text-align:left}.n{text-align:right;white-space:nowrap}</style></head><body>
-<h1>${esc(title)}</h1><p>Income <b>${formatMYR(total('income'))}</b> · Expenses <b>${formatMYR(total('expense'))}</b> · Left <b>${formatMYR(total('income') - total('expense'))}</b></p>
-<h3>Income</h3><table>${grouped('income', (r) => r.shop || r.note || 'Other')}</table>
-<h3>Expenses by category</h3><table>${grouped('expense', (r) => r.category || 'No category')}</table>
-<h3>All records</h3><table><tr><th>Date</th><th>Category</th><th>Details</th><th class="n">Amount</th></tr>${rows.map((r) => `<tr><td>${r.date}</td><td>${esc(r.category || r.type)}</td><td>${esc([r.shop, r.note].filter(Boolean).join(' · '))}</td><td class="n">${r.type === 'income' ? '+' : '-'}${formatMYR(r.sen)}</td></tr>`).join('')}</table></body></html>`;
+<h1>${esc(title)}</h1><p>${t('Income')} <b>${formatMYR(total('income'))}</b> · ${t('Expenses')} <b>${formatMYR(total('expense'))}</b> · ${t('Balance')} <b>${formatMYR(total('income') - total('expense'))}</b></p>
+<h3>${t('Income')}</h3><table>${grouped('income', (r) => r.shop || r.note || t('Everything else'))}</table>
+<h3>${t('Expenses by category')}</h3><table>${grouped('expense', (r) => r.category || t('No category'))}</table>
+<h3>${t('All records')}</h3><table><tr><th>${t('Date')}</th><th>${t('Category')}</th><th>${t('Details')}</th><th class="n">${t('Amount')}</th></tr>${rows.map((r) => `<tr><td>${r.date}</td><td>${esc(r.category || t(r.type === 'income' ? 'Income' : 'Expense'))}</td><td>${esc([r.shop, r.note].filter(Boolean).join(' · '))}</td><td class="n">${r.type === 'income' ? '+' : '-'}${formatMYR(r.sen)}</td></tr>`).join('')}</table></body></html>`;
 }
 
 /** Common steps for a Muslim wedding in Malaysia. A starting list only: requirements differ by state, so the person checks with the district religious office. */

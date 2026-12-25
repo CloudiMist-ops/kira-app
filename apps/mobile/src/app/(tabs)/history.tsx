@@ -1,4 +1,4 @@
-import { dateStr, dayLabel, monthOf, toCsv, toDb } from '@olw/core';
+import { dateStr, dayLabel, monthOf } from '@olw/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
@@ -7,15 +7,18 @@ import { MonthPicker, TransactionRow } from '@/components/money';
 import { SyncBar } from '@/components/sync-bar';
 import { Backdrop, Button, Card, Chip, Chips, Empty, Field, Loading, Problem, Txt } from '@/components/ui';
 import { historyAll, useCategories, useHistory, useMerchants, usePaymentMethods, usePeople, type HistoryFilter } from '@/data/queries';
+import { useNameOf, useT } from '@/lib/i18n';
+import { recordsCsv } from '@/lib/records-csv';
 import { shareText } from '@/lib/share';
 import { space } from '@/theme/palettes';
 
 export default function History() {
   const insets = useSafeAreaInsets();
+  const t = useT(); const nameOf = useNameOf();
   const [filter, setFilter] = useState<HistoryFilter>({ month: monthOf(dateStr(new Date())), type: null, category: null, search: '', partner: false });
   const [search, setSearch] = useState('');
   const [more, setMore] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setFilter((f) => (f.search === search.trim() ? f : { ...f, search: search.trim() })), 350); return () => clearTimeout(t); }, [search]);
+  useEffect(() => { const timer = setTimeout(() => setFilter((f) => (f.search === search.trim() ? f : { ...f, search: search.trim() })), 350); return () => clearTimeout(timer); }, [search]);
   const categories = useCategories(); const partner = usePeople().data?.partner;
   const methods = usePaymentMethods(); const shops = useMerchants();
   const thisYear = new Date().getFullYear();
@@ -23,9 +26,7 @@ export default function History() {
   const rows = query.data?.pages.flat() ?? [];
   const csv = useMutation({
     mutationFn: async () => {
-      const all = await historyAll(filter);
-      const table = [['Date', 'Type', 'Amount (RM)', 'Category', 'Shop', 'Paid with', 'Note'], ...all.map((r) => [r.occurred_on, r.type, toDb(r.sen), r.category_name ?? '', r.merchant_name ?? '', r.payment_method_name ?? '', r.note ?? ''])];
-      await shareText(`records-${dateStr(new Date())}.csv`, '\uFEFF' + toCsv(table), 'text/csv', 'public.comma-separated-values-text');
+      await shareText(`records-${dateStr(new Date())}.csv`, recordsCsv(await historyAll(filter), t, nameOf), 'text/csv', 'public.comma-separated-values-text');
     },
   });
   const set = (patch: Partial<HistoryFilter>) => setFilter((f) => ({ ...f, ...patch }));
@@ -48,15 +49,15 @@ export default function History() {
         <Card style={{ gap: space.md }}>
           <Chip role="button" label="All months" selected={!filter.month && !filter.year} onPress={() => set({ month: filter.month || filter.year ? null : monthOf(dateStr(new Date())), year: null })} />
           <Chips label="Year">{[thisYear, thisYear - 1, thisYear - 2].map((y) => <Chip key={y} role="button" label={String(y)} selected={filter.year === y} onPress={() => set(filter.year === y ? { year: null, month: monthOf(dateStr(new Date())) } : { year: y, month: null })} />)}</Chips>
-          <Chips label="Paid with">{methods.data?.map((m) => <Chip key={m.id} role="button" label={m.name} selected={filter.method === m.id} onPress={() => set({ method: filter.method === m.id ? null : m.id })} />)}</Chips>
-          {!!shops.data?.length && <Chips label="Shop">{shops.data.map((m) => <Chip key={m.id} role="button" label={m.name} selected={filter.merchant === m.id} onPress={() => set({ merchant: filter.merchant === m.id ? null : m.id })} />)}</Chips>}
-          <Chips label="Category">{categories.data?.map((c) => <Chip key={c.id} role="button" label={`${c.emoji} ${c.name}`} selected={filter.category === c.id} onPress={() => set({ category: filter.category === c.id ? null : c.id })} />)}</Chips>
+          <Chips label="Paid with">{methods.data?.map((m) => <Chip raw key={m.id} role="button" label={nameOf(m.name)} selected={filter.method === m.id} onPress={() => set({ method: filter.method === m.id ? null : m.id })} />)}</Chips>
+          {!!shops.data?.length && <Chips label="Shop">{shops.data.map((m) => <Chip raw key={m.id} role="button" label={m.name} selected={filter.merchant === m.id} onPress={() => set({ merchant: filter.merchant === m.id ? null : m.id })} />)}</Chips>}
+          <Chips label="Category">{categories.data?.map((c) => <Chip raw key={c.id} role="button" label={`${c.emoji} ${nameOf(c.name)}`} selected={filter.category === c.id} onPress={() => set({ category: filter.category === c.id ? null : c.id })} />)}</Chips>
         </Card>
       )}
       {partner && (
         <Chips label="Whose records">
           <Chip label="Mine" selected={!filter.partner} onPress={() => set({ partner: false })} />
-          <Chip label={`Shared by ${partner.display_name || 'partner'}`} selected={filter.partner} onPress={() => set({ partner: true, category: null, method: null, merchant: null })} />
+          <Chip raw label={t('Shared by {}', partner.display_name || t('partner'))} selected={filter.partner} onPress={() => set({ partner: true, category: null, method: null, merchant: null })} />
         </Chips>
       )}
       <Button look="plain" label="Export CSV" busy={csv.isPending} disabled={!rows.length} onPress={() => csv.mutate()} />

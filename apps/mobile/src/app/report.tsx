@@ -1,4 +1,4 @@
-import { dateStr, formatMYR, healthScore, monthLabel, monthOf, reportHtml, toCsv, toDb } from '@olw/core';
+import { dateStr, formatMYR, healthScore, monthLabel, monthOf, reportHtml } from '@olw/core';
 import { useMutation } from '@tanstack/react-query';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -10,10 +10,13 @@ import { Button, Card, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { useMonthlySpending, useGoals } from '@/data/planner';
 import { historyAll, useBudget, useMonth } from '@/data/queries';
 import { saveFile } from '@/lib/files';
+import { useNameOf, useT } from '@/lib/i18n';
+import { recordsCsv } from '@/lib/records-csv';
 import { shareText } from '@/lib/share';
 import { space } from '@/theme/palettes';
 
 export default function Report() {
+  const t = useT(); const nameOf = useNameOf();
   const [month, setMonth] = useState(monthOf(dateStr(new Date())));
   const summary = useMonth(month); const budget = useBudget(month); const trend = useMonthlySpending(month, 6); const savings = useGoals();
   const m = summary.data;
@@ -22,7 +25,7 @@ export default function Report() {
   const rows = () => historyAll({ month, type: null, category: null, search: '', partner: false });
   const pdf = useMutation({
     mutationFn: async () => {
-      const html = reportHtml(`Summary ${monthLabel(month)}`, (await rows()).map((r) => ({ date: r.occurred_on, type: r.type, sen: r.sen, category: r.category_name ?? '', shop: r.merchant_name ?? '', note: r.note ?? '' })));
+      const html = reportHtml(t('Summary {}', t(monthLabel(month))), (await rows()).map((r) => ({ date: r.occurred_on, type: r.type, sen: r.sen, category: nameOf(r.category_name ?? ''), shop: r.merchant_name ?? '', note: r.note ?? '' })), t);
       if (Platform.OS === 'web') return saveFile(`report-${month.slice(0, 7)}.html`, html, 'text/html');
       const { uri } = await Print.printToFileAsync({ html });
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
@@ -30,8 +33,7 @@ export default function Report() {
   });
   const excel = useMutation({
     mutationFn: async () => {
-      const table = [['Date', 'Type', 'Amount (RM)', 'Category', 'Shop', 'Paid with', 'Note'], ...(await rows()).map((r) => [r.occurred_on, r.type, toDb(r.sen), r.category_name ?? '', r.merchant_name ?? '', r.payment_method_name ?? '', r.note ?? ''])];
-      await shareText(`summary-${month.slice(0, 7)}.csv`, '\uFEFF' + toCsv(table), 'text/csv', 'public.comma-separated-values-text');
+      await shareText(`summary-${month.slice(0, 7)}.csv`, recordsCsv(await rows(), t, nameOf), 'text/csv', 'public.comma-separated-values-text');
     },
   });
   return (
