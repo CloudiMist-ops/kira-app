@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { ShareSwitch } from '@/components/planner';
 import { Button, Card, Chip, Chips, Empty, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { usePlanner, usePlannerActions, type PlannerItem } from '@/data/life';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 
@@ -13,16 +14,16 @@ const DATES: [string, string][] = [['lastService', 'Last service'], ['nextServic
 export default function Vehicles() {
   const list = usePlanner('vehicle'); const actions = usePlannerActions('vehicle');
   const [editing, setEditing] = useState<PlannerItem | 'new' | null>(null);
-  const { colors } = useTheme(); const today = dateStr(new Date());
+  const t = useT(); const { colors } = useTheme(); const today = dateStr(new Date());
   return (
     <Screen top={false}>
       <Problem error={list.error} />
       {list.isPending ? <Loading /> : !list.data?.length && !editing ? <Empty title="No vehicles yet" body="Keep service, road tax and insurance dates in one place." /> : list.data?.map((v) => (
         <Card key={v.id} style={{ gap: space.sm }}>
-          <Txt kind="heading">{(TYPES[v.data.type] ?? '🚗').split(' ')[0]} {v.title}</Txt>
+          <Txt raw kind="heading">{(TYPES[v.data.type] ?? '🚗').split(' ')[0]} {v.title}</Txt>
           {DATES.map(([key, label]) => {
             const date = v.data[key] as string | undefined; const state = key === 'lastService' ? 'later' : dueState(date, today);
-            return <View key={key} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Txt kind="small">{label}</Txt><Txt kind="small" color={state === 'overdue' ? colors.danger : state === 'soon' ? colors.accentText : colors.ink} style={{ fontWeight: '600' }}>{date ? `${dayLabel(date)}${state === 'overdue' ? ' · Overdue' : state === 'soon' ? ` · ${daysUntil(today, date)} days` : ''}` : '—'}</Txt></View>;
+            return <View key={key} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Txt kind="small">{label}</Txt><Txt raw kind="small" color={state === 'overdue' ? colors.danger : state === 'soon' ? colors.accentText : colors.ink} style={{ fontWeight: '600' }}>{date ? `${t(dayLabel(date))}${state === 'overdue' ? ` · ${t('Overdue')}` : state === 'soon' ? ` · ${t('{} days', daysUntil(today, date))}` : ''}` : '—'}</Txt></View>;
           })}
           <Button look="soft" label={`Change ${v.title}`} onPress={() => setEditing(v)} />
         </Card>

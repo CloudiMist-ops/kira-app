@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { Button, Card, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { usePartnerActions, usePartnerRequests, usePeople } from '@/data/queries';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 
 export default function Partner() {
+  const t = useT();
   const people = usePeople();
   const requests = usePartnerRequests(true);
   const { send, cancel, answer, username, leave } = usePartnerActions();
@@ -18,7 +20,7 @@ export default function Partner() {
   if (partner) return (
     <Screen top={false}>
       <Card style={{ gap: space.md }}>
-        <Txt kind="heading">Connected with {partner.display_name || 'your partner'}</Txt>
+        <Txt raw kind="heading">{t('Connected with {}', partner.display_name || t('your partner'))}</Txt>
         <Txt>You can see each other's hearts. Money records stay private unless one of you turns on sharing for that record.</Txt>
       </Card>
       <Problem error={leave.error} />
@@ -31,13 +33,13 @@ export default function Partner() {
   const mine = requests.data.username;
   const tell = () => {
     const where = Platform.OS === 'web' ? ` ${window.location.origin}` : '';
-    void Share.share({ message: `I sent you a partner request in Our Little World. Sign in, then open Settings > Partner to accept.${where}` }).catch(() => {});
+    void Share.share({ message: t('I sent you a partner request in Our Little World. Sign in, then open Settings > Partner to accept.{}', where) }).catch(() => {});
   };
   return (
     <Screen top={false}>
       {incoming.map((r) => (
         <Card key={r.id} style={{ gap: space.md }}>
-          <Txt kind="heading">{`💌 ${r.name || r.email} wants to connect`}</Txt>
+          <Txt raw kind="heading">{t('💌 {} wants to connect', r.name || r.email)}</Txt>
           <Txt kind="small">{r.email}</Txt>
           <Txt>Accept only if you know this person. They will see your hearts and whatever you choose to share.</Txt>
           <Button label="Accept" busy={answer.isPending} onPress={() => answer.mutate({ id: r.id, accept: true })} />
@@ -54,7 +56,7 @@ export default function Partner() {
       </Card>
       {outgoing && (
         <Card style={{ gap: space.md }}>
-          <Txt kind="strong">{outgoing.status === 'declined' ? `${outgoing.to} declined your request` : `Waiting for ${outgoing.to} to accept`}</Txt>
+          <Txt raw kind="strong">{t(outgoing.status === 'declined' ? '{} declined your request' : 'Waiting for {} to accept', outgoing.to)}</Txt>
           {outgoing.status === 'pending' && <>
             <Txt kind="small">The app does not send an email, so let them know yourself. The request lasts 7 days.</Txt>
             <Button look="soft" label="Tell them" onPress={tell} />

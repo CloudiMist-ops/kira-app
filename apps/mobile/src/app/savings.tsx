@@ -45,7 +45,7 @@ function GoalCard({ goal }: { goal: Goal }) {
   return (
     <Card style={{ gap: space.md }}>
       <View style={{ gap: 6 }}>
-        <Txt kind="heading">{goal.name}</Txt>
+        <Txt raw kind="heading">{goal.name}</Txt>
         <Bar percent={Math.floor((goal.saved * 100) / goal.target)} color={reached ? colors.good : undefined} height={14} />
         <Txt>{formatMYR(goal.saved)} of {formatMYR(goal.target)}</Txt>
         <Txt kind="small">{reached ? 'Goal reached. Well done!' : needed ? `Put aside ${formatMYR(needed)} a month to be ready by ${dayLabel(goal.due!)}` : `${formatMYR(goal.target - goal.saved)} to go`}</Txt>

@@ -1,16 +1,18 @@
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 import { Txt } from './ui';
 
 export interface Slice { key: string; label: string; color: string; value: number }
-/** Category share: the five largest, the rest as one slice. */
+/** Labels are shown as given. Category share: the five largest, the rest as one slice. */
 export function Donut({ slices }: { slices: Slice[] }) {
   const { colors } = useTheme();
+  const t = useT();
   const total = slices.reduce((a, s) => a + s.value, 0);
   const rest = slices.slice(5).reduce((a, s) => a + s.value, 0);
-  const shown = [...slices.slice(0, 5), ...(rest ? [{ key: 'rest', label: 'Everything else', color: colors.muted, value: rest }] : [])];
+  const shown = [...slices.slice(0, 5), ...(rest ? [{ key: 'rest', label: t('Everything else'), color: colors.muted, value: rest }] : [])];
   const r = 42, round = 2 * Math.PI * r;
   let before = 0;
   return (
@@ -25,7 +27,7 @@ export function Donut({ slices }: { slices: Slice[] }) {
         {shown.map((s) => (
           <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: s.color }} />
-            <Txt kind="small" color={colors.ink} numberOfLines={1} style={{ flex: 1 }}>{s.label}</Txt>
+            <Txt raw kind="small" color={colors.ink} numberOfLines={1} style={{ flex: 1 }}>{s.label}</Txt>
             <Txt kind="small" color={colors.ink} style={{ fontWeight: '600' }}>{Math.round((s.value * 100) / total)}%</Txt>
           </View>
         ))}

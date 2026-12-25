@@ -2,6 +2,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { useT } from '@/lib/i18n';
 import { useTheme } from '@/theme/theme';
 import { Bear } from './art';
 import { Button, Txt } from './ui';
@@ -12,9 +13,9 @@ export const lockSupported = Platform.OS !== 'web';
 export const isLockOn = () => lockSupported && SecureStore.getItem(KEY) === '1';
 
 /** Turning the lock on or off needs Face ID or the phone passcode, so a borrowed phone cannot switch it off. */
-export async function setLock(on: boolean): Promise<boolean> {
+export async function setLock(on: boolean, promptMessage: string): Promise<boolean> {
   if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) return false;
-  const result = await LocalAuthentication.authenticateAsync({ promptMessage: on ? 'Turn on app lock' : 'Turn off app lock' });
+  const result = await LocalAuthentication.authenticateAsync({ promptMessage });
   if (result.success) await SecureStore.setItemAsync(KEY, on ? '1' : '0');
   return result.success;
 }
@@ -24,11 +25,12 @@ export function AppLock({ children }: { children: ReactNode }) {
   const [covered, setCovered] = useState(false);
   const leftAt = useRef<number | null>(null);
   const { colors } = useTheme();
+  const t = useT();
 
   const unlock = useCallback(async () => {
-    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Our Little World' });
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: t('Unlock Our Little World') });
     if (result.success) setLocked(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => { if (locked) void unlock(); }, [locked, unlock]);
   useEffect(() => {

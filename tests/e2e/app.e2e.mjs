@@ -58,7 +58,7 @@ try {
   await step('income, expenses and budget reach the dashboard', async () => {
     await add(a, { income: true, amount: '3200', shop: 'Salary' });
     await add(a, { amount: '24.90', category: /Make Up/, shop: 'Watsons' });
-    await add(a, { amount: '86.35', category: /Makanan/, shop: '99 Speedmart' });
+    await add(a, { amount: '86.35', category: /Food/, shop: '99 Speedmart' });
     await add(a, { amount: '60', category: /Petrol/, shop: 'Petronas' });
     await button(a, "Set a budget").click(); await a.getByLabel('Total for the month (RM)').fill('300'); await a.getByRole("textbox", { name: /Petrol/ }).fill('100'); await shot(a, '04-budget'); await button(a, 'Save budget').click();
     await see(a, 'RM 171.25'); await see(a, 'RM 128.75'); await see(a, 'of RM 300.00 planned'); await see(a, 'RM 3,028.75 saved');
@@ -83,7 +83,7 @@ try {
   });
   await step('only the shared record reaches the partner', async () => {
     await a.goto('http://127.0.0.1:54332/'); await b.goto('http://127.0.0.1:54332/'); await see(a, 'Recent transactions');
-    await a.waitForTimeout(800); await add(a, { amount: '45.50', category: /Hiburan/, shop: 'GSC Cinema', share: true });
+    await a.waitForTimeout(800); await add(a, { amount: '45.50', category: /Entertainment/, shop: 'GSC Cinema', share: true });
     await tab(b, 'History'); await see(b, 'No records found'); await b.getByRole('radio', { name: 'Shared by Aina' }).click(); await see(b, 'GSC Cinema');
     assert.equal(await b.getByText(/Watsons|Salary|Petronas/).filter({ visible: true }).count(), 0);
   });
@@ -111,7 +111,7 @@ try {
     await c.getByRole('button', { name: /^Micellar/ }).click(); await see(c, 'RM 22.90'); await c.goBack(); await c.goBack();
     await tab(c, 'Home'); await feature(c, 'Money', 'Savings'); await c.getByLabel('Goal name').fill('Holiday'); await c.getByLabel('Goal amount (RM)').fill('1000'); await button(c, 'Create goal').click();
     await c.getByLabel('Amount for Holiday (RM)').fill('250'); await button(c, 'Put in').click(); await see(c, 'RM 250.00 of RM 1,000.00'); await c.getByLabel('Amount for Holiday (RM)').fill('300'); await button(c, 'Take out').click(); await see(c, 'There is only RM 250.00 in this goal'); await shot(c, '13-savings'); await c.goBack();
-    await feature(c, 'Money', 'Regular'); await c.getByLabel('Name', { exact: true }).fill('Netflix'); await c.getByLabel('Amount (RM)').fill('54.90'); await c.getByLabel('Day of the month').fill(String(new Date(Date.now() + 8 * 3600e3).getUTCDate())); await c.getByRole('radio', { name: /Hiburan/ }).click(); await button(c, 'Add payment').click(); await see(c, 'Next on'); await c.goBack();
+    await feature(c, 'Money', 'Regular'); await c.getByLabel('Name', { exact: true }).fill('Netflix'); await c.getByLabel('Amount (RM)').fill('54.90'); await c.getByLabel('Day of the month').fill(String(new Date(Date.now() + 8 * 3600e3).getUTCDate())); await c.getByRole('radio', { name: /Entertainment/ }).click(); await button(c, 'Add payment').click(); await see(c, 'Next on'); await c.goBack();
     await see(c, 'RM 119.80');
     await feature(c, 'Reports', 'Calendar'); await see(c, 'Netflix'); await shot(c, '14-calendar'); await c.goBack();
     await feature(c, 'Reports', 'Analysis'); await see(c, 'Top shops'); await shot(c, '15-analysis', true); await c.goBack();
@@ -188,10 +188,10 @@ try {
   });
   await step('works without a connection and sends what was waiting', async () => {
     const g = await person(); extra = g; await signUp(g, 'Gina', 'gina@test.my');
-    await add(g, { amount: '10', category: /Makanan/, shop: 'Kedai Online' });
+    await add(g, { amount: '10', category: /Food/, shop: 'Kedai Online' });
     await g.evaluate(() => navigator.serviceWorker.ready); await g.waitForTimeout(2000);
     await g.context().setOffline(true); await g.reload(); await see(g, 'No connection'); await see(g, 'Kedai Online'); await see(g, 'Gina');
-    await add(g, { amount: '12.30', category: /Makanan/, shop: 'Kedai Offline' }); await see(g, '1 entry waiting to be sent');
+    await add(g, { amount: '12.30', category: /Food/, shop: 'Kedai Offline' }); await see(g, '1 entry waiting to be sent');
     await tab(g, 'Plan'); await button(g, 'Add task').click(); await g.getByLabel('New task').fill('Beli susu'); await button(g, 'Save task').click(); await see(g, 'Beli susu'); await see(g, '2 entries waiting to be sent'); await tab(g, 'Home');
     await g.getByRole('button', { name: "Send today's heart" }).filter({ visible: true }).click(); await see(g, '3 entries waiting to be sent'); await shot(g, '54-offline');
     // An old login that cannot be renewed offline must not throw the person out.

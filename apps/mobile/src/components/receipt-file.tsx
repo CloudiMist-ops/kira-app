@@ -8,12 +8,13 @@ import { saveFile } from '@/lib/files';
 import { uploadReceipt, useDrive, viewReceipt } from '@/lib/drive';
 import { pick, type Source } from '@/lib/scan';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { Button, Card, Problem, Txt } from './ui';
 
 /** The original receipt of one saved record. */
 export function ReceiptFile({ transactionId }: { transactionId: string }) {
-  const drive = useDrive(); const client = useQueryClient();
+  const t = useT(); const drive = useDrive(); const client = useQueryClient();
   const [picture, setPicture] = useState<string | null>(null);
   const record = useQuery({ queryKey: ['receipt-of', transactionId], queryFn: async () => (await ok<any>(supabase.from('transactions').select('receipt_id,receipts(drive_file_id)').eq('id', transactionId).single())) as { receipt_id: string | null; receipts: { drive_file_id: string | null } | null } });
   const stored = !!record.data?.receipts?.drive_file_id;
@@ -44,7 +45,7 @@ export function ReceiptFile({ transactionId }: { transactionId: string }) {
     <Card style={{ gap: space.sm }}>
       <Txt kind="strong">Original receipt</Txt>
       <Txt kind="small">{stored ? 'Kept in your Google Drive.' : 'No picture stored for this record yet.'}</Txt>
-      {picture && <Image source={{ uri: picture }} accessibilityLabel="Receipt picture" style={{ width: '100%', height: 420 }} resizeMode="contain" />}
+      {picture && <Image source={{ uri: picture }} accessibilityLabel={t('Receipt picture')} style={{ width: '100%', height: 420 }} resizeMode="contain" />}
       <Problem error={view.error?.message ?? attach.error?.message} />
       {stored ? <Button look="soft" label="View original receipt" busy={view.isPending} onPress={() => view.mutate()} /> : <Button look="soft" label="Attach a picture" busy={attach.isPending} onPress={() => attach.mutate('photos')} />}
     </Card>

@@ -44,11 +44,12 @@ const kinds = StyleSheet.create({
   strong: { fontSize: 16, lineHeight: 23, fontWeight: '600' },
   small: { fontSize: 14, lineHeight: 20 },
 });
-export function Txt({ kind = 'body', color, style, children, ...rest }: TextProps & { kind?: Kind; color?: string }) {
+/** `raw` is for words the person typed and for text that is already translated: it is shown exactly as it is. */
+export function Txt({ kind = 'body', color, raw = false, style, children, ...rest }: TextProps & { kind?: Kind; color?: string; raw?: boolean }) {
   const { colors } = useTheme();
   const t = useT();
   const parts = Array.isArray(children) ? children : [children];
-  const words = parts.every((c) => typeof c === 'string' || typeof c === 'number') ? t(parts.join('')) : children;
+  const words = !raw && parts.every((c) => typeof c === 'string' || typeof c === 'number') ? t(parts.join('')) : children;
   return <Text maxFontSizeMultiplier={1.6} accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined} {...rest} style={[kinds[kind], { color: color ?? (kind === 'small' ? colors.muted : colors.ink), fontVariant: ['tabular-nums'] }, style]}>{words}</Text>;
 }
 
@@ -88,13 +89,13 @@ export function Field({ label, error, hint, style, ...input }: TextInputProps & 
   );
 }
 
-export function Chip({ label, selected, onPress, role = 'radio' }: { label: string; selected: boolean; onPress: () => void; role?: 'radio' | 'button' }) {
+export function Chip({ label, selected, onPress, role = 'radio', raw = false }: { label: string; selected: boolean; onPress: () => void; role?: 'radio' | 'button'; raw?: boolean }) {
   const { colors } = useTheme();
   const t = useT();
   return (
     <Pressable accessibilityRole={role} accessibilityState={role === 'radio' ? { checked: selected } : { selected }} onPress={onPress} hitSlop={2}
       style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.accent : colors.line }]}>
-      <Text maxFontSizeMultiplier={1.5} style={{ fontSize: 15, color: selected ? colors.onPrimary : colors.ink, fontWeight: selected ? '600' : '400' }}>{t(label)}</Text>
+      <Text maxFontSizeMultiplier={1.5} style={{ fontSize: 15, color: selected ? colors.onPrimary : colors.ink, fontWeight: selected ? '600' : '400' }}>{raw ? label : t(label)}</Text>
     </Pressable>
   );
 }
@@ -114,7 +115,8 @@ export function Bar({ percent, color, height = 10 }: { percent: number; color?: 
 
 export function Loading() {
   const { colors } = useTheme();
-  return <View style={{ padding: space.xxl }}><ActivityIndicator accessibilityLabel="Loading" color={colors.accent} size="large" /></View>;
+  const t = useT();
+  return <View style={{ padding: space.xxl }}><ActivityIndicator accessibilityLabel={t('Loading')} color={colors.accent} size="large" /></View>;
 }
 export function Empty({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (

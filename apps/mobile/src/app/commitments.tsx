@@ -5,9 +5,11 @@ import { MonthPicker } from '@/components/money';
 import { Check, Remove } from '@/components/planner';
 import { Bar, Button, Card, Chip, Chips, Empty, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { COMMITMENT_KINDS, useCommitmentActions, useCommitments, type CommitmentKind } from '@/data/life';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 
 export default function Commitments() {
+  const t = useT();
   const current = monthOf(dateStr(new Date()));
   const [month, setMonth] = useState(current);
   const list = useCommitments(month); const { add, pay, remove } = useCommitmentActions(month);
@@ -35,10 +37,10 @@ export default function Commitments() {
           {rows.map((r) => (
             <View key={r.id} style={{ gap: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Check on={r.paid} label={`Paid ${r.name}`} onPress={() => { if (month === current) pay.mutate({ id: r.id, paid: !r.paid }); }} />
-                <View style={{ flex: 1 }}><Txt kind="strong" style={r.paid ? { textDecorationLine: 'line-through' } : undefined}>{COMMITMENT_KINDS[r.kind][0]} {r.name}</Txt><Txt kind="small">Due day {r.due_day} · {r.paid ? 'Paid' : 'Not paid yet'}</Txt></View>
+                <Check on={r.paid} label={t('Paid {}', r.name)} onPress={() => { if (month === current) pay.mutate({ id: r.id, paid: !r.paid }); }} />
+                <View style={{ flex: 1 }}><Txt raw kind="strong" style={r.paid ? { textDecorationLine: 'line-through' } : undefined}>{COMMITMENT_KINDS[r.kind][0]} {r.name}</Txt><Txt kind="small">Due day {r.due_day} · {r.paid ? 'Paid' : 'Not paid yet'}</Txt></View>
                 <Txt kind="strong">{formatMYR(r.sen)}</Txt>
-                <Remove label={`Remove ${r.name}`} onPress={() => remove.mutate(r.id)} />
+                <Remove name={r.name} onPress={() => remove.mutate(r.id)} />
               </View>
               {r.owed !== null && <><Bar percent={(r.paidTotal * 100) / r.owed} height={8} /><Txt kind="small">{formatMYR(Math.max(0, r.owed - r.paidTotal))} left of {formatMYR(r.owed)}</Txt></>}
             </View>
@@ -49,7 +51,7 @@ export default function Commitments() {
       <Card style={{ gap: space.md }}>
         <Txt kind="heading">Add new</Txt>
         <Chips label="Commitment type">{(Object.keys(COMMITMENT_KINDS) as CommitmentKind[]).map((k) => <Chip key={k} label={COMMITMENT_KINDS[k][1]} selected={kind === k} onPress={() => setKind(k)} />)}</Chips>
-        <Field label="Name" value={name} onChangeText={setName} maxLength={80} placeholder="Car, TNB, PTPTN, Mak" error={tried && !name.trim() ? 'Give it a name' : undefined} />
+        <Field label="Name" value={name} onChangeText={setName} maxLength={80} placeholder="Car, TNB, PTPTN, Mum" error={tried && !name.trim() ? 'Give it a name' : undefined} />
         <Field label="Amount each month (RM)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" error={tried && !(sen && sen > 0) ? 'Enter an amount like 250' : undefined} />
         <Field label="Due day of the month" value={day} onChangeText={setDay} keyboardType="number-pad" maxLength={2} error={tried && !okDay ? 'Enter a day from 1 to 31' : undefined} />
         {kind === 'debt' && <Field label="Total still owed (RM, optional)" value={owed} onChangeText={setOwed} keyboardType="decimal-pad" />}

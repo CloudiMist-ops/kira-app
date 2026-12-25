@@ -2,14 +2,16 @@ import { formatMYR, toSen } from '@olw/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Bar, Button, Card, Field, Screen, Txt } from '@/components/ui';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 import { useTheme } from '@/theme/theme';
 
 /** A what-if sheet. Nothing here is saved. */
 export default function Calculator() {
   const { colors } = useTheme();
+  const t = useT();
   const [income, setIncome] = useState('');
-  const [lines, setLines] = useState([{ name: 'Rumah', amount: '' }, { name: 'Kereta', amount: '' }, { name: 'Makan', amount: '' }]);
+  const [lines, setLines] = useState(['House', 'Car', 'Food'].map((name) => ({ name: t(name), amount: '' })));
   const total = lines.reduce((a, l) => a + Math.max(0, toSen(l.amount) ?? 0), 0);
   const inSen = Math.max(0, toSen(income) ?? 0);
   const edit = (i: number, patch: object) => setLines((all) => all.map((l, x) => (x === i ? { ...l, ...patch } : l)));

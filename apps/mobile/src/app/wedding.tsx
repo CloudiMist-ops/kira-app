@@ -1,12 +1,14 @@
 import { dateStr, dayLabel, daysUntil, formatMYR, isValidDate, toDb, toSen, WEDDING_STARTER } from '@olw/core';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Check, Remove, ShareSwitch } from '@/components/planner';
+import { Check, itemTitle, Remove, ShareSwitch } from '@/components/planner';
 import { Bar, Button, Card, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
 import { usePlanner, usePlannerActions, type PlannerItem } from '@/data/life';
+import { useT } from '@/lib/i18n';
 import { space } from '@/theme/palettes';
 
 export default function Wedding() {
+  const t = useT();
   const today = dateStr(new Date());
   const list = usePlanner('wedding'); const { add, change, remove } = usePlannerActions('wedding');
   const [title, setTitle] = useState(''); const [shared, setShared] = useState(true); const [open, setOpen] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export default function Wedding() {
         <Txt kind="heading">💍 {done} of {rows.length} done</Txt>
         <Bar percent={rows.length ? (done * 100) / rows.length : 0} />
         <Txt>Budget {formatMYR(budget)} · Paid {formatMYR(paid)} · Left {formatMYR(budget - paid)}</Txt>
-        {next && <Txt kind="small">Next: {next.title}, in {daysUntil(today, next.on_date!)} days</Txt>}
+        {next && <Txt raw kind="small">{t('Next: {}, in {} days', itemTitle(next, t), daysUntil(today, next.on_date!))}</Txt>}
       </Card>
       <Problem error={list.error ?? add.error ?? change.error ?? remove.error} />
       {list.isPending ? <Loading /> : !rows.length ? (
@@ -28,19 +30,19 @@ export default function Wedding() {
           <Txt>Start with a common checklist, then change it to suit you.</Txt>
           <Txt kind="small">Steps and forms differ by state. Check with your district religious office.</Txt>
           <ShareSwitch value={shared} onChange={setShared} />
-          <Button label="Use the starter checklist" busy={add.isPending} onPress={() => add.mutate(WEDDING_STARTER.map((t) => ({ title: t, shared })))} />
+          <Button label="Use the starter checklist" busy={add.isPending} onPress={() => add.mutate(WEDDING_STARTER.map((step) => ({ title: step, shared })))} />
         </Card>
       ) : (
         <Card style={{ gap: space.md }}>
           {rows.map((r) => (
             <View key={r.id} style={{ gap: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Check on={r.done} label={r.title} onPress={() => change.mutate({ id: r.id, done: !r.done })} />
-                <Pressable accessibilityRole="button" accessibilityLabel={`Details of ${r.title}`} onPress={() => setOpen(open === r.id ? null : r.id)} style={{ flex: 1 }}>
-                  <Txt style={r.done ? { textDecorationLine: 'line-through' } : undefined}>{r.title}</Txt>
-                  <Txt kind="small">{[r.on_date && dayLabel(r.on_date), r.data.place, r.data.budget ? formatMYR(r.data.budget) : null].filter(Boolean).join(' · ') || 'Add date, venue and budget'}</Txt>
+                <Check on={r.done} label={itemTitle(r, t)} onPress={() => change.mutate({ id: r.id, done: !r.done })} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Details of {}', itemTitle(r, t))} onPress={() => setOpen(open === r.id ? null : r.id)} style={{ flex: 1 }}>
+                  <Txt raw style={r.done ? { textDecorationLine: 'line-through' } : undefined}>{itemTitle(r, t)}</Txt>
+                  <Txt raw kind="small">{[r.on_date && t(dayLabel(r.on_date)), r.data.place, r.data.budget ? formatMYR(r.data.budget) : null].filter(Boolean).join(' · ') || t('Add date, venue and budget')}</Txt>
                 </Pressable>
-                {r.mine && <Remove label={`Remove ${r.title}`} onPress={() => remove.mutate(r.id)} />}
+                {r.mine && <Remove name={itemTitle(r, t)} onPress={() => remove.mutate(r.id)} />}
               </View>
               {open === r.id && <Details item={r} busy={change.isPending} save={(patch) => change.mutate({ id: r.id, ...patch }, { onSuccess: () => setOpen(null) })} />}
             </View>
@@ -48,7 +50,7 @@ export default function Wedding() {
         </Card>
       )}
       <Card style={{ gap: space.md }}>
-        <Field label="Add another item" value={title} onChangeText={setTitle} maxLength={120} placeholder="Pelamin" />
+        <Field label="Add another item" value={title} onChangeText={setTitle} maxLength={120} placeholder="Wedding dais" />
         <ShareSwitch value={shared} onChange={setShared} />
         <Button label="Add to checklist" disabled={!title.trim()} onPress={() => add.mutate([{ title: title.trim(), shared }], { onSuccess: () => setTitle('') })} />
       </Card>

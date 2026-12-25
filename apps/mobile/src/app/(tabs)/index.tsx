@@ -17,6 +17,7 @@ import { useBalanceBefore, useCommitments } from '@/data/life';
 import { useGoals, useMonthlySpending, useRecurring, useRecurringActions } from '@/data/planner';
 import { useBudget, useCategoryNames, useLove, usePartnerRequests, usePeople, useRecent, useSaveProfile } from '@/data/queries';
 import { pickPicture, usePicture, useSetPicture } from '@/lib/pictures';
+import { useNameOf, useT } from '@/lib/i18n';
 import { useUserId } from '@/lib/session';
 import { Check } from '@/components/planner';
 import { useTaskActions, useTasks } from '@/data/tasks';
@@ -40,6 +41,7 @@ function useSaved<T>(key: string, initial: T): [T, (v: T) => void] {
 
 export default function Home() {
   const { colors } = useTheme();
+  const tr = useT(); const nameOf = useNameOf();
   const insets = useSafeAreaInsets();
   const user = useUserId();
   const today = dateStr(new Date());
@@ -81,7 +83,7 @@ export default function Home() {
   );
   const todays = tasksOn(tasks.data ?? [], today);
   const round = (label: string, sign: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: 20, color: colors.accentText }} maxFontSizeMultiplier={1}>{sign}</Text>
     </Pressable>
   );
@@ -91,17 +93,17 @@ export default function Home() {
     <View style={{ flex: 1 }}>
       <Screen onRefresh={() => all.forEach((q) => void q.refetch())} refreshing={board.isRefetching}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <View style={{ flex: 1 }}><Txt kind="small">Hi, how are you?</Txt><Txt kind="title" numberOfLines={1}>{name || 'Friend'}</Txt></View>
+          <View style={{ flex: 1 }}><Txt kind="small">Hi, how are you?</Txt><Txt raw kind="title" numberOfLines={1}>{name || tr('Friend')}</Txt></View>
           {round(hidden ? 'Show amounts' : 'Hide amounts', hidden ? '🙈' : '👁️', () => setHidden(!hidden))}
-          <Pressable accessibilityRole="button" accessibilityLabel="Change my photo" onPress={() => void pickPicture([1, 1]).then((uri) => (uri ? setPicture(`me-${user}`, uri) : undefined)).catch(() => {})}
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Change my photo')} onPress={() => void pickPicture([1, 1]).then((uri) => (uri ? setPicture(`me-${user}`, uri) : undefined)).catch(() => {})}
             style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.soft, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
             {photo ? <Image source={{ uri: photo }} style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors /> : <Bear size={48} />}
           </Pressable>
         </View>
         <SyncBar />
         {request && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Partner request" onPress={() => router.push('/partner')}>
-            <Card style={{ flexDirection: 'row', alignItems: 'center' }}><Txt kind="strong" style={{ flex: 1 }}>{`💌 ${request.name || request.email} wants to connect`}</Txt><Txt kind="heading">›</Txt></Card>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Partner request')} onPress={() => router.push('/partner')}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center' }}><Txt raw kind="strong" style={{ flex: 1 }}>{tr('💌 {} wants to connect', request.name || request.email)}</Txt><Txt kind="heading">›</Txt></Card>
           </Pressable>
         )}
 
@@ -129,7 +131,7 @@ export default function Home() {
           </Card>
         )}
         {layout !== 'wallet' && commitments.data && commitments.data.length > 0 && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Monthly commitments" onPress={() => router.push('/commitments')}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Monthly commitments')} onPress={() => router.push('/commitments')}>
             <Card style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><Txt kind="strong">📌 Monthly commitments</Txt><Txt kind="small">{`Still to pay: ${money(toPay, hidden)}`}</Txt></View><Txt kind="heading">›</Txt></Card>
           </Pressable>
         )}
@@ -140,7 +142,7 @@ export default function Home() {
         <Card style={{ gap: space.md, paddingVertical: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {round('Previous period', '‹', () => setOffset(offset - 1))}
-            <Pressable accessibilityRole="button" accessibilityLabel="Choose when the month starts" accessibilityState={{ expanded: picking }} onPress={() => setPicking(!picking)} style={{ flex: 1, alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Choose when the month starts')} accessibilityState={{ expanded: picking }} onPress={() => setPicking(!picking)} style={{ flex: 1, alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
               <Txt kind="strong">{monthLabel(monthOf(cycle.from))} ▾</Txt>
               <Txt kind="small">{short(cycle.from)} – {short(cycle.to)}</Txt>
             </Pressable>
@@ -170,16 +172,16 @@ export default function Home() {
         <Card style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Txt kind="heading" style={{ flex: 1 }}>Today</Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => router.push('/plan')} hitSlop={10}><Txt kind="strong" color={colors.accentText}>Plan ›</Txt></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Open plan')} onPress={() => router.push('/plan')} hitSlop={10}><Txt kind="strong" color={colors.accentText}>Plan ›</Txt></Pressable>
           </View>
           {!todays.length && !bills.length && <Txt kind="small">Nothing planned today.</Txt>}
           {todays.slice(0, 4).map((t) => (
             <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
               <Check on={isDoneOn(t, today)} label={t.title} onPress={() => saveTask.mutate({ ...t, data: toggleDoneOn(t.data, today) })} />
-              <Txt style={{ flex: 1 }} numberOfLines={1}>{t.title}</Txt><Txt kind="small">{t.data.time ?? ''}</Txt>
+              <Txt raw style={{ flex: 1 }} numberOfLines={1}>{t.title}</Txt><Txt kind="small">{t.data.time ?? ''}</Txt>
             </View>
           ))}
-          {bills.map((r) => <View key={r.id} style={{ flexDirection: 'row' }}><View style={{ flex: 1 }}><Txt>{r.name}</Txt><Txt kind="small">{r.next_due === addDays(today, 1) ? 'Tomorrow' : dayLabel(r.next_due)}</Txt></View><Txt kind="strong">{hidden ? money(r.sen, true) : formatMYR(r.sen)}</Txt></View>)}
+          {bills.map((r) => <View key={r.id} style={{ flexDirection: 'row' }}><View style={{ flex: 1 }}><Txt raw>{r.name}</Txt><Txt kind="small">{r.next_due === addDays(today, 1) ? 'Tomorrow' : dayLabel(r.next_due)}</Txt></View><Txt kind="strong">{hidden ? money(r.sen, true) : formatMYR(r.sen)}</Txt></View>)}
         </Card>
 
         <Card style={{ gap: space.md }}>
@@ -187,7 +189,7 @@ export default function Home() {
           <Chips label="Feature group">{Object.keys(GROUPS).map((g) => <Chip key={g} label={g} selected={group === g} onPress={() => setGroup(g)} />)}</Chips>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md }}>
             {(GROUPS[group] ?? GROUPS.Money!).map(([icon, label, href]) => (
-              <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)} style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+              <Pressable key={label} accessibilityRole="button" accessibilityLabel={tr(label)} onPress={() => router.push(href)} style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ width: 50, height: 50, borderRadius: radius.md, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 23 }} maxFontSizeMultiplier={1}>{icon}</Text></View>
                 <Txt kind="small" color={colors.ink} style={{ textAlign: 'center', fontSize: 12, lineHeight: 15 }}>{label}</Txt>
               </Pressable>
@@ -198,7 +200,7 @@ export default function Home() {
         {d && d.categories.length > 0 && (
           <Card style={{ gap: space.md }}>
             <Txt kind="heading">Spending analytics</Txt>
-            <Donut slices={d.categories.map((c) => { const k = categories.data?.find((x) => x.id === c.id); return { key: c.id ?? 'none', label: k?.name ?? 'No category', color: k?.color ?? colors.accent, value: c.spent }; })} />
+            <Donut slices={d.categories.map((c) => { const k = categories.data?.find((x) => x.id === c.id); return { key: c.id ?? 'none', label: k ? nameOf(k.name) : tr('No category'), color: k?.color ?? colors.accent, value: c.spent }; })} />
             <Button look="plain" label="Open analysis" onPress={() => router.push('/analysis')} />
           </Card>
         )}
@@ -222,7 +224,7 @@ export default function Home() {
         )}
       </Screen>
 
-      {adding && <Pressable accessibilityLabel="Close menu" onPress={() => setAdding(false)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#00000055' }} />}
+      {adding && <Pressable accessibilityLabel={tr('Close menu')} onPress={() => setAdding(false)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#00000055' }} />}
       <View pointerEvents="box-none" style={{ position: 'absolute', right: space.lg, bottom: insets.bottom + 64, alignItems: 'flex-end', gap: space.sm }}>
         {adding && (
           <View style={{ gap: space.sm, width: 220, padding: space.sm, borderRadius: radius.lg, backgroundColor: colors.card }}>
@@ -232,7 +234,7 @@ export default function Home() {
             <Button look="soft" label="New card" onPress={go(() => router.push('/card'))} />
           </View>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel="Add" accessibilityState={{ expanded: adding }} onPress={() => setAdding(!adding)} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Add')} accessibilityState={{ expanded: adding }} onPress={() => setAdding(!adding)} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
           <Text style={{ fontSize: 30, lineHeight: 34, color: '#fff' }} maxFontSizeMultiplier={1}>{adding ? '✕' : '＋'}</Text>
         </Pressable>
       </View>
