@@ -42,7 +42,8 @@ writeFileSync(join(out, '_headers'), `/*
 const files = walk(out).map((f) => `/${relative(out, f).replaceAll('\\', '/')}`).filter((f) => !['/_headers', '/sw.js', '/metadata.json'].includes(f));
 const version = createHash('sha256').update(files.map((f) => f + readFileSync(join(out, f))).join('')).digest('hex').slice(0, 12);
 // Cloudflare redirects /index.html to /, and browsers refuse a redirected copy for a page load (ERR_FAILED), so / is saved instead.
-const cached = files.map((f) => (f === '/index.html' ? '/' : f));
+// The sharper icon sizes (@2x and up) are left out: Cloudflare redirects those too, and one failed file stops the whole offline copy.
+const cached = files.filter((f) => !f.includes('@')).map((f) => (f === '/index.html' ? '/' : f));
 writeFileSync(join(out, 'sw.js'), `// Keeps a copy of the app itself so it opens without a connection. Data requests are never cached here.
 const CACHE = 'olw-${version}';
 const FILES = ${JSON.stringify(cached)};
