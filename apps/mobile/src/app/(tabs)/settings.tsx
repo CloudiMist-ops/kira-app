@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { isLockOn, lockSupported, setLock } from '@/components/app-lock';
 import { Button, Card, Chip, Chips, Screen, Txt } from '@/components/ui';
-import { usePeople, useSaveProfile } from '@/data/queries';
+import { usePartnerRequests, usePeople, useSaveProfile } from '@/data/queries';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { space } from '@/theme/palettes';
@@ -15,6 +15,7 @@ export default function Settings() {
   const quick = (patch: Partial<typeof settings>) => { const next = { ...settings, ...patch }; apply(next); saveProfile.mutate({ theme: next }); };
   const { session } = useSession();
   const people = usePeople().data;
+  const waiting = usePartnerRequests().data?.incoming.length;
   const [lock, setLockState] = useState(isLockOn);
   const [lockNote, setLockNote] = useState('');
   const link = (title: string, detail: string, href: Href) => (
@@ -32,7 +33,7 @@ export default function Settings() {
       <Card>
         {link('Theme & wallpaper', 'Colours, light or dark, your own picture', '/theme')}
         {link('Categories', 'Add your own or remove some', '/categories')}
-        {link('Partner', people?.partner ? `Connected with ${people.partner.display_name || 'your partner'}` : 'Not connected', '/partner')}
+        {link('Partner', people?.partner ? `Connected with ${people.partner.display_name || 'your partner'}` : waiting ? '💌 A request is waiting for you' : 'Not connected', '/partner')}
         {link('AI analysis', 'Ask Gemini about a month', '/ai')}
         {link('Reminders', 'Bills, road tax and dates', '/reminders')}
         {link('Google Drive & Calendar', 'Receipt originals and task reminders', '/drive')}

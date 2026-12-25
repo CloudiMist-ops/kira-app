@@ -29,7 +29,7 @@ Each one is a change from, or a choice within, the master prompt.
 | 4 | The app talks to PostgreSQL through Supabase's API with RLS; Edge Functions only where a secret is needed (Gemini, Google) | Less code to maintain. Rules live in the database, where no client can skip them. |
 | 5 | Sharing is per record (`private` / `shared`), read-only for the partner, two people at most | "No user should automatically access another person's financial records." |
 | 6 | Leaving a household sets everything back to private on both sides | Otherwise a later partner would see what was shared with an earlier one. |
-| 7 | Extra table `household_invitations`  | Explicit invitations need somewhere to keep the hashed, single-use code. |
+| 7 | Partner linking by request (`partner_requests`) | Invite by Google/sign-in email or username; nothing is connected until the other person accepts. Replaced the one-time code. |
 | 8 | Drive refresh tokens in `private.google_drive_tokens`, not in `google_drive_connections` | The `private` schema is not reachable through the API at all. |
 | 9 | Original bear and strawberry art. Theme is called "Strawberry", not "Lotso" | Lotso is a Disney/Pixar character. Using it risks App Store rejection and a takedown. |
 | 10 | White text is not used on the brand pinks | White on #E85D75 is below 4.5:1 contrast. Dark berry text on #FFB7C5 is easy to read. |

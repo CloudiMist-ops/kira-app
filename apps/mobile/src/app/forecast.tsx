@@ -26,7 +26,9 @@ export default function Forecast() {
           {line('If you are careful', formatMYR(result.low))}
           {line('If you spend more', formatMYR(result.high))}
           {less > 0 && line('You would keep', formatMYR(less * n))}
-          <Txt kind="small">Based on {result.monthsUsed ? `your average of ${formatMYR(result.average)} over ${result.monthsUsed} finished ${result.monthsUsed === 1 ? 'month' : 'months'}` : 'this month only, which is not finished'}. {result.assumed ? 'With so few months, the range is simply 15% either way.' : 'The range uses your cheapest and most expensive month.'} This is arithmetic, not a promise{n > 12 ? ', and the further ahead, the less certain it is' : ''}.</Txt>
+          <Txt kind="small">{result.monthsUsed ? `Based on your average of ${formatMYR(result.average)} over ${result.monthsUsed} finished ${result.monthsUsed === 1 ? 'month' : 'months'}.` : 'Based on this month only, which is not finished.'}</Txt>
+          <Txt kind="small">{result.assumed ? 'With so few months, the range is simply 15% either way.' : 'The range uses your cheapest and most expensive month.'}</Txt>
+          <Txt kind="small">{n > 12 ? 'This is arithmetic, not a promise, and the further ahead, the less certain it is.' : 'This is arithmetic, not a promise.'}</Txt>
         </Card>
       )}
     </Screen>

@@ -72,11 +72,14 @@ try {
     await a.getByLabel('Search').fill(''); await row(a, 'Petronas').waitFor(); await shot(a, '06-history');
   });
   await step('edit changes the total', async () => { await row(a, 'Petronas').click(); await a.getByLabel('Amount (RM)').fill('50'); await button(a, 'Save').click(); await tab(a, 'Home'); await see(a, 'RM 161.25'); });
-  await step('partner joins with a code', async () => {
-    await tab(a, 'Settings'); await shot(a, '07-settings'); await a.getByRole('button', { name: /^Partner/ }).click(); await button(a, 'Make a code').click();
-    const code = await a.getByText(/^[0-9A-F]{10}$/).textContent();
-    await tab(b, 'Settings'); await b.getByRole('button', { name: /^Partner/ }).click(); await b.getByLabel('Code').fill('0000000000'); await button(b, 'Connect').click(); await see(b, 'This code is wrong or has expired');
-    await b.getByLabel('Code').fill(code); await button(b, 'Connect').click(); await see(b, 'Connected with Aina');
+  await step('partner is invited by username, then by email, and accepts', async () => {
+    await tab(b, 'Settings'); await b.getByRole('button', { name: /^Partner/ }).click(); await b.getByLabel('Username', { exact: true }).fill('danial.k'); await button(b, 'Save username').click(); await see(b, 'Your partner can invite you as @danial.k');
+    await tab(a, 'Settings'); await shot(a, '07-settings'); await a.getByRole('button', { name: /^Partner/ }).click();
+    await a.getByLabel('Email or username').fill('danial.k'); await button(a, 'Send request').click(); await see(a, 'Waiting for danial.k to accept'); await shot(a, '07-partner-waiting');
+    await see(b, 'Aina wants to connect'); await button(b, 'Decline').click(); await see(a, 'danial.k declined your request');
+    await a.getByLabel('Email or username').fill('danial@test.my'); await button(a, 'Send request').click(); await see(a, 'Waiting for danial@test.my to accept');
+    await see(b, 'Aina wants to connect'); await shot(b, '07-partner-request'); await button(b, 'Accept').click(); await see(b, 'Connected with Aina');
+    await see(a, 'Connected with Danial');
   });
   await step('only the shared record reaches the partner', async () => {
     await a.goto('http://127.0.0.1:54332/'); await b.goto('http://127.0.0.1:54332/'); await see(a, 'Recent transactions');

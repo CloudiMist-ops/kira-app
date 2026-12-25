@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { Platform, Share, View } from 'react-native';
 import { Button, Card, Field, Loading, Problem, Screen, Txt } from '@/components/ui';
-import { usePartnerActions, usePeople } from '@/data/queries';
+import { usePartnerActions, usePartnerRequests, usePeople } from '@/data/queries';
 import { space } from '@/theme/palettes';
 
 export default function Partner() {
   const people = usePeople();
-  const { invite, accept, leave } = usePartnerActions();
-  const [code, setCode] = useState('');
+  const requests = usePartnerRequests(true);
+  const { send, cancel, answer, username, leave } = usePartnerActions();
+  const [to, setTo] = useState('');
+  const [name, setName] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   if (people.isPending) return <Screen top={false}><Loading /></Screen>;
   if (!people.data) return <Screen top={false}><Problem error={people.error} retry={() => void people.refetch()} /></Screen>;
@@ -24,21 +26,48 @@ export default function Partner() {
       {confirming && <Txt kind="small" style={{ textAlign: 'center' }}>Everything shared becomes private again, for both of you. Nothing is deleted.</Txt>}
     </Screen>
   );
+  if (!requests.data) return <Screen top={false}>{requests.isPending ? <Loading /> : <Problem error={requests.error} retry={() => void requests.refetch()} />}</Screen>;
+  const { incoming, outgoing } = requests.data;
+  const mine = requests.data.username;
+  const tell = () => {
+    const where = Platform.OS === 'web' ? ` ${window.location.origin}` : '';
+    void Share.share({ message: `I sent you a partner request in Our Little World. Sign in, then open Settings > Partner to accept.${where}` }).catch(() => {});
+  };
   return (
     <Screen top={false}>
+      {incoming.map((r) => (
+        <Card key={r.id} style={{ gap: space.md }}>
+          <Txt kind="heading">{`💌 ${r.name || r.email} wants to connect`}</Txt>
+          <Txt kind="small">{r.email}</Txt>
+          <Txt>Accept only if you know this person. They will see your hearts and whatever you choose to share.</Txt>
+          <Button label="Accept" busy={answer.isPending} onPress={() => answer.mutate({ id: r.id, accept: true })} />
+          <Button look="soft" label="Decline" busy={answer.isPending} onPress={() => answer.mutate({ id: r.id, accept: false })} />
+        </Card>
+      ))}
+      <Problem error={answer.error} />
       <Card style={{ gap: space.md }}>
         <Txt kind="heading">Invite your partner</Txt>
-        <Txt>They need their own account. The code works once, for 48 hours.</Txt>
-        {invite.data && <Txt kind="title" selectable style={{ textAlign: 'center', letterSpacing: 3 }}>{invite.data.code}</Txt>}
-        <Problem error={invite.error} />
-        <Button look={invite.data ? 'soft' : 'fill'} label={invite.data ? 'Make a new code' : 'Make a code'} busy={invite.isPending} onPress={() => invite.mutate()} />
-        {invite.data && <Button label="Send code" onPress={() => void Share.share({ message: `Join me in Our Little World. My code: ${invite.data.code}` }).catch(() => {})} />}
+        <Txt>Enter their Google Account email or their username. They have to accept first.</Txt>
+        <Field label="Email or username" value={to} onChangeText={setTo} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={254} />
+        <Problem error={send.error ?? cancel.error} />
+        <Button label="Send request" disabled={to.trim().length < 3} busy={send.isPending} onPress={() => send.mutate(to, { onSuccess: () => setTo('') })} />
       </Card>
+      {outgoing && (
+        <Card style={{ gap: space.md }}>
+          <Txt kind="strong">{outgoing.status === 'declined' ? `${outgoing.to} declined your request` : `Waiting for ${outgoing.to} to accept`}</Txt>
+          {outgoing.status === 'pending' && <>
+            <Txt kind="small">The app does not send an email, so let them know yourself. The request lasts 7 days.</Txt>
+            <Button look="soft" label="Tell them" onPress={tell} />
+            <Button look="plain" label="Cancel request" busy={cancel.isPending} onPress={() => cancel.mutate(outgoing.id)} />
+          </>}
+        </Card>
+      )}
       <Card style={{ gap: space.md }}>
-        <Txt kind="heading">I have a code</Txt>
-        <Field label="Code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={14} />
-        <Problem error={accept.error} />
-        <Button label="Connect" disabled={code.trim().length < 10} busy={accept.isPending} onPress={() => accept.mutate(code)} />
+        <Txt kind="heading">My username</Txt>
+        <Txt kind="small">{mine ? `Your partner can invite you as @${mine}` : 'Optional. Set one so your partner can invite you without your email.'}</Txt>
+        <Field label="Username" value={name ?? mine ?? ''} onChangeText={setName} autoCapitalize="none" autoCorrect={false} maxLength={21} />
+        <Problem error={username.error} />
+        <Button look="soft" label="Save username" disabled={name === null || name.trim().length < 3} busy={username.isPending} onPress={() => username.mutate(name!, { onSuccess: () => setName(null) })} />
       </Card>
       <View><Txt kind="small" style={{ textAlign: 'center' }}>Connecting never shares old records.</Txt></View>
     </Screen>

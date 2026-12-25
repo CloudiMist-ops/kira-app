@@ -19,6 +19,14 @@ const add = async (u: string, amount: string, extra: { vis?: string; type?: stri
   (await as(u, `insert into transactions (user_id, type, amount, occurred_on, visibility, category_id) values ($1,$2,$3,$4,$5,$6) returning id`,
     [u, extra.type ?? 'expense', amount, extra.date ?? '2026-12-10', extra.vis ?? 'private', await cat(u)]))[0].id as string;
 
+/** X asks by email, Y accepts. */
+const incoming = async (u: string) => (await as(u, 'select my_partner_requests() r'))[0].r.incoming as { id: string; name: string; email: string }[];
+const connect = async (from: string, to: string) => {
+  const email = (await admin(`select email from auth.users where id='${to}'`))[0].email;
+  await as(from, 'select send_partner_request($1)', [email]);
+  await as(to, 'select answer_partner_request($1, true)', [(await incoming(to))[0]!.id]);
+};
+
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(readFileSync('supabase/tests/supabase-stub.sql', 'utf8'));
@@ -46,7 +54,7 @@ describe('structure', () => {
 describe('isolation between strangers', () => {
   it('hides every table of A from C', async () => {
     await add(A, '10.00'); await add(A, '11.00', { vis: 'shared' });
-    const tables = await admin(`select table_name t from information_schema.columns where table_schema='public' and column_name='user_id' and table_name <> 'household_invitations'`);
+    const tables = await admin(`select table_name t from information_schema.columns where table_schema='public' and column_name='user_id'`);
     expect(tables.length).toBeGreaterThan(20);
     for (const { t } of tables) expect(await as(C, `select 1 from ${t} where user_id = $1`, [A]), t).toEqual([]);
     expect(await as(C, 'select 1 from profiles where id = $1', [A])).toEqual([]);
@@ -66,7 +74,7 @@ describe('isolation between strangers', () => {
     await expect(as(A, 'update love_streaks set current_streak=999')).rejects.toThrow(/permission denied/);
     await expect(as(A, 'delete from audit_logs')).rejects.toThrow(/permission denied/);
     await expect(as(A, 'select * from private.google_drive_tokens')).rejects.toThrow(/permission denied/);
-    await expect(as(A, 'select * from household_invitations')).rejects.toThrow(/permission denied/);
+    await expect(as(A, 'select * from partner_requests')).rejects.toThrow(/permission denied/);
     await expect(as(A, `insert into household_members (household_id,user_id,role) values (gen_random_uuid(),$1,'owner')`, [A])).rejects.toThrow(/permission denied/);
   });
 });
@@ -140,15 +148,16 @@ describe('daily love', () => {
 });
 
 describe('sharing between two people', () => {
-  let code: string;
-  it('joins with a single-use code', async () => {
-    const first = (await as(A, 'select invite_partner() r'))[0].r.code;
-    code = (await as(A, 'select invite_partner() r'))[0].r.code;
-    await expect(as(B, 'select accept_invite($1)', [first])).rejects.toThrow(/wrong or has expired/);
-    await expect(as(A, 'select accept_invite($1)', [code])).rejects.toThrow(/own code/);
-    await as(B, 'select accept_invite($1)', [code.toLowerCase()]);
-    await expect(as(C, 'select accept_invite($1)', [code])).rejects.toThrow(/wrong or has expired/);
-    await expect(as(A, 'select invite_partner()')).rejects.toThrow(/already connected/);
+  it('connects only after the invited person accepts', async () => {
+    await as(A, `select send_partner_request('B@TEST.dev')`);
+    const [request] = await incoming(B);
+    expect(request).toMatchObject({ name: 'A', email: 'a@test.dev' });
+    expect(await incoming(C)).toEqual([]);
+    await expect(as(C, 'select answer_partner_request($1, true)', [request!.id])).rejects.toThrow(/no longer available/);
+    await expect(as(A, 'select answer_partner_request($1, true)', [request!.id])).rejects.toThrow(/no longer available/);
+    expect(await as(B, 'select 1 from transactions where user_id=$1', [A])).toEqual([]);
+    await as(B, 'select answer_partner_request($1, true)', [request!.id]);
+    await expect(as(A, `select send_partner_request('c@test.dev')`)).rejects.toThrow(/already connected/);
   });
   it('shows B only what A shared, read-only', async () => {
     expect((await as(B, 'select amount::text a from transactions where user_id=$1', [A])).map((r) => r.a)).toEqual(['11.00']);
@@ -167,15 +176,45 @@ describe('sharing between two people', () => {
   it('makes everything private again after leaving, also for the next partner', async () => {
     await as(B, 'select leave_household()');
     expect(await as(B, 'select 1 from transactions where user_id=$1', [A])).toEqual([]);
-    const next = (await as(A, 'select invite_partner() r'))[0].r.code;
-    await as(C, 'select accept_invite($1)', [next]);
+    await connect(A, C);
     expect(await as(C, 'select 1 from transactions where user_id=$1', [A])).toEqual([]);
-  });
-  it('refuses an expired code', async () => {
     await as(C, 'select leave_household()');
-    const old = (await as(A, 'select invite_partner() r'))[0].r.code;
-    await admin(`update household_invitations set expires_at = now() - interval '1 minute' where accepted_at is null`);
-    await expect(as(B, 'select accept_invite($1)', [old])).rejects.toThrow(/expired/);
+  });
+  it('refuses declined, cancelled, replaced and expired requests', async () => {
+    const send = () => as(A, `select send_partner_request('b@test.dev')`);
+    const refuse = async (id: string) => expect(as(B, 'select answer_partner_request($1, true)', [id])).rejects.toThrow(/no longer available/);
+    await send(); let id = (await incoming(B))[0]!.id;
+    await as(B, 'select answer_partner_request($1, false)', [id]); await refuse(id);
+    expect((await as(A, 'select my_partner_requests() r'))[0].r.outgoing.status).toBe('declined');
+    await send(); id = (await incoming(B))[0]!.id;
+    await as(C, 'select cancel_partner_request($1)', [id]); // not theirs
+    expect((await incoming(B)).length).toBe(1);
+    await as(A, 'select cancel_partner_request($1)', [id]); await refuse(id);
+    await send(); id = (await incoming(B))[0]!.id; await send(); await refuse(id);
+    expect((await incoming(B)).length).toBe(1);
+    id = (await incoming(B))[0]!.id;
+    await admin(`update partner_requests set expires_at = now() - interval '1 minute'`);
+    expect(await incoming(B)).toEqual([]); await refuse(id);
+  });
+  it('invites by username without saying whether it exists', async () => {
+    expect((await as(C, `select set_username('@Cici.k') n`))[0].n).toBe('cici.k');
+    await expect(as(B, `select set_username('CICI.K')`)).rejects.toThrow(/taken/);
+    await expect(as(B, `select set_username('a b')`)).rejects.toThrow(/3 to 20/);
+    await as(A, `select send_partner_request('nobody_here')`);
+    expect((await as(A, 'select my_partner_requests() r'))[0].r.outgoing).toMatchObject({ to: 'nobody_here', status: 'pending' });
+    await as(A, `select send_partner_request('@cici.k')`);
+    expect((await incoming(C))[0]!.name).toBe('A');
+    await expect(as(C, `select send_partner_request('cici.k')`)).rejects.toThrow(/yourself/);
+    await expect(as(A, `select send_partner_request('a@test.dev')`)).rejects.toThrow(/yourself/);
+  });
+  it('ignores an unconfirmed email, blocks direct table access and limits sending', async () => {
+    await as(A, `select send_partner_request('b@test.dev')`);
+    await admin(`update auth.users set email_confirmed_at = null where id = '${B}'`);
+    expect(await incoming(B)).toEqual([]);
+    await admin(`update auth.users set email_confirmed_at = now() where id = '${B}'`);
+    await expect(as(A, 'select * from partner_requests')).rejects.toThrow(/permission denied/);
+    await expect(async () => { for (let i = 0; i < 11; i++) await as(A, `select send_partner_request('x${i}@test.dev')`); }).rejects.toThrow(/Too many/);
+    await admin('delete from partner_requests');
   });
 });
 
@@ -287,8 +326,7 @@ describe('commitments and planner', () => {
     await expect(as(E, `select set_commitment_paid($1, '2026-12-01', true)`, [id])).rejects.toThrow(/Not found/);
   });
   it('lets a partner tick shared items but never see private ones or take them over', async () => {
-    const code = (await as(D, 'select invite_partner() c'))[0].c.code;
-    await as(E, 'select accept_invite($1)', [code]);
+    await connect(D, E);
     await as(D, `insert into planner_items (user_id, kind, title, visibility) values ($1,'wedding','Venue','shared'), ($1,'task','Secret','private')`, [D]);
     expect((await as(E, 'select title from planner_items')).map((r) => r.title)).toEqual(['Venue']);
     expect((await as(E, 'update planner_items set done=true returning done')).length).toBe(1);
@@ -336,8 +374,7 @@ describe('export and deletion', () => {
     expect(JSON.stringify(d)).not.toContain(C);
   });
   it('deletes the account and every trace of it, and nothing else', async () => {
-    const code = (await as(A, 'select invite_partner() r'))[0].r.code;
-    await as(B, 'select accept_invite($1)', [code]);
+    await connect(A, B);
     const before = (await admin(`select count(*)::int n from transactions where user_id='${C}'`))[0].n;
     await expect(as(A, `select delete_my_account('yes')`)).rejects.toThrow(/DELETE/);
     await as(A, `select delete_my_account('DELETE')`);

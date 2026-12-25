@@ -9,7 +9,7 @@ erDiagram
   categories ||--o{ recurring_transactions : has
   categories ||--o{ transaction_items : has
   categories ||--o{ transactions : has
-  households ||--o{ household_invitations : has
+  profiles ||--o{ partner_requests : sends
   households ||--o{ household_members : has
   merchants ||--o{ product_aliases : has
   merchants ||--o{ transactions : has
@@ -29,7 +29,7 @@ erDiagram
 | `profiles` | Name, currency, time zone, theme | Yes |
 | `households` | A shared space for two | Yes |
 | `household_members` | Who is in it (one owner, one partner) | Yes |
-| `household_invitations` | Hashed single-use codes | Yes |
+| `partner_requests` | Invitations by email or username, waiting for acceptance | Yes |
 | `categories` | Name, emoji, colour | Yes |
 | `payment_methods` | Cash, cards, e-wallet, DuitNow | Yes |
 | `merchants` | Shops, one per name ignoring capitals | Yes |
@@ -67,7 +67,7 @@ erDiagram
 | `start_scan`, `finish_scan` | Used by the scan-receipt Edge Function: login check, 40 scans a day, same-picture check |
 | `import_kira(data)` | Brings in a Kira backup; importing twice adds nothing |
 | `love_checkin(date, source)` | One heart per day; accepts taps up to 7 days late |
-| `invite_partner()`, `accept_invite(code)`, `leave_household()` | Connect and disconnect |
+| `send_partner_request(to)`, `answer_partner_request(id, accept)`, `cancel_partner_request(id)`, `my_partner_requests()`, `set_username(name)`, `leave_household()` | Connect and disconnect |
 | `export_my_data()`, `delete_my_account('DELETE')` | Take everything out, or remove everything |
 
 Money is `numeric(12,2)`. The API returns it as text and the app counts in whole sen.

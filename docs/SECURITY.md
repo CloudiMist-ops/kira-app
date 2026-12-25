@@ -39,3 +39,9 @@
 - Skop Google: `drive.file` dan `calendar.app.created` sahaja.
 - CSP dalam `_headers`. Cache offline dalam pelayar tidak disulitkan dan dipadam bila log keluar.
 - AI analysis menghantar jumlah mengikut kategori dan soalan sahaja.
+
+## Partner requests
+
+- Nothing is connected until the invited person accepts. Requests last 7 days, one outgoing at a time, at most 10 a day.
+- An email invitation is shown only to an account whose address is confirmed. **Keep "Confirm email" turned on in Supabase**, or someone could register with another person's address and receive their invitation.
+- The sender gets the same answer whether or not the account exists. The table has no direct client access.

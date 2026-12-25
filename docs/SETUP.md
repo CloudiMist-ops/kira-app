@@ -17,7 +17,7 @@ npx supabase link --project-ref RUJUKAN_PROJEK
 npx supabase db push
 ```
 3. Semak Table Editor: tiada amaran "RLS disabled".
-4. Authentication → Email: matikan **Confirm email**, kata laluan minimum 10. Selepas kamu berdua mendaftar, matikan **Allow new users to sign up**.
+4. Authentication → Email: **hidupkan Confirm email** (jemputan pasangan melalui email bergantung padanya), kata laluan minimum 10. Dalam Email Templates → **Confirm signup**, letak kod `{{ .Token }}` dalam isi email kerana app minta kod itu. Selepas kamu berdua mendaftar, matikan **Allow new users to sign up**.
 
 ## 3. Cloudflare Pages (alamat web)
 1. Workers & Pages → Create → Pages → **Direct Upload**, beri nama (contoh `our-little-world`). Alamatnya `https://NAMA.pages.dev`.
@@ -87,7 +87,7 @@ Buka alamat di **Safari** → butang Share → **Add to Home Screen**. Buka dari
 3. Sambung Drive, lihat resit asal.
 4. Tambah tugas bermasa, semak muncul dalam kalendar "Our Little World" di Google Calendar.
 5. Airplane mode: tambah rekod, hidupkan semula internet, rekod dihantar.
-6. Telefon kedua: sambung pasangan dengan kod.
+6. Telefon kedua: Settings → Partner, jemput dengan email atau username; pasangan tekan Accept.
 
 ## Had yang perlu tahu
 - Peringatan dalam app berbunyi hanya semasa app dibuka. Untuk bunyi semasa ditutup, guna Google Calendar atau Settings → Reminders → Add to phone calendar.

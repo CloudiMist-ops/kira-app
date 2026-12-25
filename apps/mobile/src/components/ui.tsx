@@ -80,7 +80,7 @@ export function Field({ label, error, hint, style, ...input }: TextInputProps & 
   return (
     <View style={{ gap: 6 }}>
       <Txt kind="small" color={colors.ink} style={{ fontWeight: '600' }}>{label}</Txt>
-      <TextInput accessibilityLabel={t(label)} placeholderTextColor={colors.muted} selectionColor={colors.accent} {...input}
+      <TextInput accessibilityLabel={t(label)} placeholderTextColor={colors.muted} selectionColor={colors.accent} {...input} placeholder={input.placeholder && t(input.placeholder)}
         onFocus={() => setFocused(true)} onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
         style={[styles.input, { color: colors.ink, backgroundColor: colors.card, borderColor: error ? colors.danger : focused ? colors.accent : colors.line }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]} />
       {error ? <Txt kind="small" color={colors.danger} accessibilityLiveRegion="polite">{error}</Txt> : hint ? <Txt kind="small">{hint}</Txt> : null}
@@ -99,7 +99,8 @@ export function Chip({ label, selected, onPress, role = 'radio' }: { label: stri
   );
 }
 export function Chips({ children, label }: { children: ReactNode; label: string }) {
-  return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.chips}>{children}</View>;
+  const t = useT();
+  return <View accessibilityRole="radiogroup" accessibilityLabel={t(label)} style={styles.chips}>{children}</View>;
 }
 
 export function Bar({ percent, color, height = 10 }: { percent: number; color?: string; height?: number }) {

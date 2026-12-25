@@ -15,7 +15,7 @@ import { Bar, Button, Card, Chip, Chips, Empty, Loading, Problem, Screen, Txt } 
 import { useDashboard } from '@/data/cards';
 import { useBalanceBefore, useCommitments } from '@/data/life';
 import { useGoals, useMonthlySpending, useRecurring, useRecurringActions } from '@/data/planner';
-import { useBudget, useCategoryNames, useLove, usePeople, useRecent, useSaveProfile } from '@/data/queries';
+import { useBudget, useCategoryNames, useLove, usePartnerRequests, usePeople, useRecent, useSaveProfile } from '@/data/queries';
 import { pickPicture, usePicture, useSetPicture } from '@/lib/pictures';
 import { useUserId } from '@/lib/session';
 import { Check } from '@/components/planner';
@@ -46,6 +46,7 @@ export default function Home() {
   const [startDay, setStartDay] = useSaved('cycle-day', 1);
   const [hidden, setHidden] = useSaved('hide-amounts', false);
   const [group, setGroup] = useSaved('feature-group', 'Money');
+  const request = usePartnerRequests().data?.incoming[0];
   const tasks = useTasks(); const { save: saveTask } = useTaskActions();
   const [offset, setOffset] = useState(0);
   const [picking, setPicking] = useState(false);
@@ -98,6 +99,11 @@ export default function Home() {
           </Pressable>
         </View>
         <SyncBar />
+        {request && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Partner request" onPress={() => router.push('/partner')}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center' }}><Txt kind="strong" style={{ flex: 1 }}>{`💌 ${request.name || request.email} wants to connect`}</Txt><Txt kind="heading">›</Txt></Card>
+          </Pressable>
+        )}
 
         {layout === 'piggy' && d && (
           <>

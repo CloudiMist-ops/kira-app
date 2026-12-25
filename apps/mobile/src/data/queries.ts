@@ -1,5 +1,6 @@
 import { addMonths, dateStr, fromDb, toDb, toSen, type CheckedItem, type DateStr, type ItemInput, type MonthStr, type Sen, type TransactionForm } from '@olw/core';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { addToOutbox, isNetworkError } from '@/lib/offline';
 import { useUserId } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -174,14 +175,32 @@ export function useSaveProfile() {
   const user = useUserId(); const client = useQueryClient();
   return useMutation({ mutationFn: (v: { display_name?: string; theme?: object }) => ok(supabase.from('profiles').update(v).eq('id', user).select('id').single()), onSuccess: () => client.invalidateQueries({ queryKey: ['people'] }) });
 }
+export interface PartnerRequests {
+  username: string | null; connected: boolean;
+  outgoing: { id: string; to: string; status: 'pending' | 'declined' } | null;
+  incoming: { id: string; name: string; email: string }[];
+}
+/** Checked again every few seconds where someone is waiting for an answer. */
+export function usePartnerRequests(watch = false) {
+  const client = useQueryClient(); const people = usePeople().data;
+  const query = useQuery({ queryKey: ['partner-requests'], refetchInterval: watch ? 8000 : 60000, queryFn: () => ok<PartnerRequests>(supabase.rpc('my_partner_requests')) });
+  const connected = query.data?.connected;
+  const shown = people ? !!people.partner : undefined;
+  // The other person accepted or disconnected: everything visible may have changed.
+  useEffect(() => { if (connected !== undefined && shown !== undefined && connected !== shown) void client.invalidateQueries(); }, [client, connected, shown]);
+  return query;
+}
 /** Joining or leaving changes who can see what, so everything is loaded again. */
 export function usePartnerActions() {
   const client = useQueryClient();
   const reload = () => client.invalidateQueries();
+  const call = async (name: string, args?: object) => { const { error } = await supabase.rpc(name, args); if (error) throw error; };
   return {
-    invite: useMutation({ mutationFn: () => ok<{ code: string; expires_at: string }>(supabase.rpc('invite_partner')) }),
-    accept: useMutation({ mutationFn: (code: string) => ok(supabase.rpc('accept_invite', { p_code: code })), onSuccess: reload }),
-    leave: useMutation({ mutationFn: async () => { const { error } = await supabase.rpc('leave_household'); if (error) throw error; }, onSuccess: reload }),
+    send: useMutation({ mutationFn: (to: string) => call('send_partner_request', { p_to: to }), onSuccess: reload }),
+    cancel: useMutation({ mutationFn: (id: string) => call('cancel_partner_request', { p_id: id }), onSuccess: reload }),
+    answer: useMutation({ mutationFn: (v: { id: string; accept: boolean }) => call('answer_partner_request', { p_id: v.id, p_accept: v.accept }), onSettled: reload }),
+    username: useMutation({ mutationFn: (name: string) => call('set_username', { p_username: name }), onSuccess: reload }),
+    leave: useMutation({ mutationFn: () => call('leave_household'), onSuccess: reload }),
   };
 }
 
