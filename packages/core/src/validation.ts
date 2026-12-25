@@ -15,4 +15,8 @@ export const transactionForm = z.object({
 export type TransactionForm = z.infer<typeof transactionForm>;
 
 export const emailSchema = z.string().trim().toLowerCase().email('Enter a valid email');
-export const passwordSchema = z.string().min(10, 'Use at least 10 characters').max(72, 'Use 72 characters or fewer');
+// Same rule as Supabase (Authentication → Email): change both together, or sign-up is refused by the server.
+export const PASSWORD_RULE = 'At least 10 characters, with an upper case letter, a lower case letter, a number and a symbol like ! or #';
+const SYMBOL = /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/;
+export const passwordSchema = z.string().min(10, 'Use at least 10 characters').max(72, 'Use 72 characters or fewer')
+  .regex(/[a-z]/, 'Add a lower case letter').regex(/[A-Z]/, 'Add an upper case letter').regex(/[0-9]/, 'Add a number').regex(SYMBOL, 'Add a symbol like ! or #');

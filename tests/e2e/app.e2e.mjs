@@ -29,7 +29,7 @@ async function signUp(p, name, email) {
   await button(p, 'Create an account').click();
   await p.getByLabel('Your name').fill(name); await p.getByLabel('Email').fill(email); await p.getByLabel('Password').fill('short');
   await button(p, 'Create account').click(); await see(p, 'Use at least 10 characters');
-  await p.getByLabel('Password').fill('long-enough-pass'); await button(p, 'Create account').click();
+  await p.getByLabel('Password').fill('Long-enough-pass1'); await button(p, 'Create account').click();
   await see(p, 'Nothing here yet');
 }
 async function add(p, { amount, category, shop, share, income, items = [] }) {

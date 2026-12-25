@@ -25,6 +25,10 @@ Kemas kini terakhir: 25 Disember 2026. Nama app: **Kira** (Our Little World). Be
 - Semakan fail WebP diperketat (`RIFF....WEBP`) dalam Edge Functions `drive` dan `scan-receipt`.
 - Fail `apps/mobile/.env.example` ditambah supaya selaras dengan `docs/SETUP.md`.
 
+## Pembaikan log masuk (2026-12-25)
+- `sw.js` menyimpan `/` dan bukan `/index.html`: Cloudflare mengubah hala `/index.html`, jadi lawatan kedua gagal dengan ERR_FAILED.
+- Skrin daftar menunjukkan peraturan kata laluan penuh, sama seperti Supabase, dan ralat `weak_password` kini jelas.
+
 ## Ujian
 `npm run check` dan `npm run build` dijalankan selepas penggabungan. Ujian hujung ke hujung `tests/e2e/` memerlukan PostgreSQL & PostgREST (belum dipasang di VM ini).
 
