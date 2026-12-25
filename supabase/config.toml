@@ -1,0 +1,23 @@
+# Used by the Supabase CLI. Dashboard settings for the live project are described in docs/SETUP.md.
+project_id = "our-little-world"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "ourlittleworld://"
+minimum_password_length = 10
+
+[auth.email]
+enable_confirmations = false
+
+# The function checks the login itself, by calling the database as the caller.
+[functions.scan-receipt]
+verify_jwt = false
+
+# Checks the login itself. The GET from Google carries no login and only bounces back to the app.
+[functions.drive]
+verify_jwt = false
+
+[functions.analyse]
+verify_jwt = false

@@ -1,0 +1,54 @@
+// Builds the web app into dist/: export, then add what a phone needs to install it and open it offline.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, renameSync, existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const out = process.argv[2] ?? 'dist';
+rmSync(out, { recursive: true, force: true });
+execFileSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', out], { stdio: 'inherit', shell: process.platform === 'win32' });
+
+const walk = (dir) => readdirSync(dir).flatMap((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? walk(p) : [p]; });
+// Cloudflare does not upload folders called node_modules, so the fonts and icons are moved.
+if (existsSync(join(out, 'assets/node_modules'))) renameSync(join(out, 'assets/node_modules'), join(out, 'assets/vendor'));
+for (const file of walk(out).filter((f) => f.endsWith('.js'))) writeFileSync(file, readFileSync(file, 'utf8').replaceAll('assets/node_modules/', 'assets/vendor/'));
+
+const index = join(out, 'index.html');
+writeFileSync(index, readFileSync(index, 'utf8')
+  .replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />')
+  .replace('</head>', `<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Kira" />
+<meta name="theme-color" content="#FFF9FA" />
+</head>`)
+  .replace('</body>', '<script src="/register-sw.js"></script>\n</body>'));
+writeFileSync(join(out, 'register-sw.js'), "if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');\n");
+
+// Only the app's own files may run; connections go to Supabase (and nowhere else).
+const supabase = new URL(process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://example.supabase.co').origin;
+writeFileSync(join(out, '_headers'), `/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: ${supabase}; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), microphone=()
+/sw.js
+  Cache-Control: no-cache
+`);
+
+const files = walk(out).map((f) => `/${relative(out, f).replaceAll('\\', '/')}`).filter((f) => !['/_headers', '/sw.js', '/metadata.json'].includes(f));
+const version = createHash('sha256').update(files.map((f) => f + readFileSync(join(out, f))).join('')).digest('hex').slice(0, 12);
+writeFileSync(join(out, 'sw.js'), `// Keeps a copy of the app itself so it opens without a connection. Data requests are never cached here.
+const CACHE = 'olw-${version}';
+const FILES = ${JSON.stringify(files)};
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('olw-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('/')))); });
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const wanted = e.request.mode === 'navigate' ? '/index.html' : url.pathname;
+  e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(wanted)) ?? fetch(e.request)));
+});
+`);
+console.log(`Web app ready in ${out}: ${files.length} files`);

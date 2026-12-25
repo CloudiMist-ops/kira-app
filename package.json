@@ -1,0 +1,23 @@
+{
+  "name": "our-little-world",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "app": "npm run start -w mobile",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p apps/mobile --noEmit",
+    "check": "npm run typecheck && npm test",
+    "build": "npm run build:web -w mobile"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "vitest": "^5.1.2"
+  }
+}
