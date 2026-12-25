@@ -9,9 +9,12 @@ rmSync(out, { recursive: true, force: true });
 execFileSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', out], { stdio: 'inherit', shell: process.platform === 'win32' });
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? walk(p) : [p]; });
-// Cloudflare does not upload folders called node_modules, so the fonts and icons are moved.
-if (existsSync(join(out, 'assets/node_modules'))) renameSync(join(out, 'assets/node_modules'), join(out, 'assets/vendor'));
-for (const file of walk(out).filter((f) => f.endsWith('.js'))) writeFileSync(file, readFileSync(file, 'utf8').replaceAll('assets/node_modules/', 'assets/vendor/'));
+// Cloudflare does not upload folders called node_modules, and it redirects every address with an @ in a folder name.
+// So the fonts and icons move to assets/vendor, without the @. Expo has used both node_modules and __node_modules.
+const vendor = join(out, 'assets/vendor');
+for (const name of ['node_modules', '__node_modules']) if (existsSync(join(out, 'assets', name))) renameSync(join(out, 'assets', name), vendor);
+if (existsSync(vendor)) for (const name of readdirSync(vendor).filter((n) => n.startsWith('@'))) renameSync(join(vendor, name), join(vendor, name.slice(1)));
+for (const file of walk(out).filter((f) => f.endsWith('.js'))) writeFileSync(file, readFileSync(file, 'utf8').replace(/assets\/(?:__)?node_modules\/@?/g, 'assets/vendor/'));
 
 const index = join(out, 'index.html');
 writeFileSync(index, readFileSync(index, 'utf8')
